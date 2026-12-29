@@ -9,6 +9,7 @@ import * as T from "three";
 import { allRoads, roads, wAt, groundAt, scene, street, uniforms } from "./terrain.js";
 import { part, mats } from "./materials.js";
 import { stats, hash, board, treeAt } from "./world/details.js";
+import { utilityPole, spanPoles, buildUtilityPoles } from "./world/powerline.js";
 const white = 0xfaf4df,
   steel = 0x3b4854,
   orange = 0xffb338;
@@ -144,29 +145,6 @@ function intersections() {
     }
   }
 }
-function span(a, b) {
-  for (const side of [-0.12, 0.12]) {
-    const dx = b.x - a.x,
-      dz = b.z - a.z;
-    for (let i = 0; i < 5; i++) {
-      const t = (i + 0.5) / 5,
-        dy = (b.y - a.y + 0.52 * (2 * t - 1)) / 5;
-      box(
-        "plain",
-        0x252e37,
-        a.x + dx * t + side * a.c,
-        a.y + (b.y - a.y) * t - 0.52 * t * (1 - t),
-        a.z + dz * t - side * a.s,
-        0.007,
-        0.007,
-        Math.hypot(dx / 5, dz / 5, dy) + 0.006,
-        Math.atan2(dx, dz),
-        0,
-        -Math.atan2(dy, Math.hypot(dx, dz) / 5),
-      );
-    }
-  }
-}
 export function routes(clear) {
   let serial = 0;
   for (const r of roads) {
@@ -280,11 +258,8 @@ export function routes(clear) {
       const X = x + (w + 0.158) * c,
         Z = z - (w + 0.158) * s;
       if (!allRoads.near(X, Z, 0.22, (o) => o !== r) && serial % 3 === 0) {
-        const top = groundAt(X, Z) + 1.12;
-        box("plain", 0x645247, X, top - 0.59, Z, 0.037, 1.25, 0.037, a);
-        box("steel", steel, X, top - 0.028, Z, 0.31, 0.03, 0.033, a);
-        const pole = { x: X, y: top, z: Z, c, s };
-        if (last && Math.hypot(last.x - X, last.z - Z) < 7) span(last, pole);
+        const pole = utilityPole(X, groundAt(X, Z), Z, a, serial * 7 + i);
+        if (last && Math.hypot(last.x - X, last.z - Z) < 7) spanPoles(last, pole);
         last = pole;
         stats.powerPoles++;
       }
@@ -382,6 +357,7 @@ export function routes(clear) {
           giveWay(r, h.sa, o, h.sb);
       }
   }
+  buildUtilityPoles();
   traffic = trafficSystem(roads, cars, walkers);
   stats.vehicles = cars.filter((a) => !a.inactive).length;
   stats.pedestrians = walkers.filter((a) => !a.inactive).length;
