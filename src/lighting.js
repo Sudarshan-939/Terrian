@@ -5,6 +5,7 @@ import * as T from "three";
 import { scene, renderer, sun, uniforms, lights } from "./terrain.js";
 import { mats } from "./materials.js";
 import { lamps } from "./world/details.js";
+import { LAMP_KEYS, LAMP_HEIGHT, LAMP_POOL, LAMP_WARM } from "./world/streetlights.js";
 const hemi = scene.children.find((m) => m.isHemisphereLight);
 const sky = new T.Mesh(
   new T.SphereGeometry(1650, 48, 32),
@@ -58,8 +59,10 @@ export function setupLighting() {
   const positions = [],
     types = [];
   for (const [x, y, z, k] of lights) {
-    const h = [0, 1.17, 1.16, 2.74, 0.92, 0.34, 1.05, 0.92, 0.9, 1.02, 0.81, 0.45, 0.63, 0.5, 1.22, 1.6][k];
-    lamps.push([x, y + h - 0.065, z, 0]);
+    // Head height and tint come from the fitting itself: cabinet-white gardens,
+    // amber gas heritage lanterns.
+    const key = LAMP_KEYS[k - 1];
+    lamps.push([x, y + (LAMP_HEIGHT[key] || 0.3) - 0.03, z, LAMP_WARM[key] ? 0 : -1]);
   }
   for (const [x, y, z, k] of lamps) {
     positions.push(x, y, z);
@@ -78,7 +81,7 @@ export function setupLighting() {
       vertexShader: `attribute float kind;varying float k;varying float f;void main(){vec4 p=modelViewMatrix*vec4(position,1.);k=kind;f=smoothstep(-200.,-4.,p.z);gl_Position=projectionMatrix*p;gl_PointSize=clamp(360./-p.z,4.,84.);}`,
       fragmentShader: `uniform float time,dark;varying float k;varying float f;void main(){
  float r=length(gl_PointCoord-.5)*2.;float l=pow(max(0.,1.-r),3.)+.7*exp(-r*r*115.);
- vec3 c=k>.5?vec3(1.,.035,.02)*smoothstep(-.2,.4,sin(time*4.)):vec3(.99,.69,.34)*dark;
+ vec3 c=k>.5?vec3(1.,.035,.02)*smoothstep(-.2,.4,sin(time*4.)):k<-.5?vec3(.78,.85,1.)*dark:vec3(.99,.69,.34)*dark;
  gl_FragColor=vec4(c,l*f);}`,
     }),
   );
@@ -98,7 +101,7 @@ export function setupLighting() {
   const obj = new T.Object3D();
   lights.forEach(([x, y, z, k], i) => {
     obj.position.set(x, y + 0.058, z);
-    obj.scale.setScalar(k <= 3 ? 3.3 : 1.73);
+    obj.scale.setScalar(LAMP_POOL[LAMP_KEYS[k - 1]] || 1.4);
     obj.updateMatrix();
     floor.setMatrixAt(i, obj.matrix);
   });

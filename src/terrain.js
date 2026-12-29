@@ -4,6 +4,12 @@ import { groundFinish } from "./surfaces.js";
 import { stream, gridTiles, surfaceTile } from "./visibility.js";
 import { scale } from "./config.js";
 import * as THREE from "three";
+import {
+  LAMP_KEYS,
+  LAMP_SCALE,
+  LAMP_MATERIALS,
+  lampGeometry,
+} from "./world/streetlights.js";
 const STAGE = 5;
 export const MW = 576,
   MH = 362,
@@ -1800,90 +1806,21 @@ function addTurns() {
   fill[2].mesh(mat("#555a60", 2));
 }
 
-// 6. Fifteen pole light types
+// 6. Seven street light types, from the street-lamp reference
 function addPoles() {
-  const post = (h, r = 0.03, top = r, x = 0) =>
-    new THREE.CylinderGeometry(top, r, h, 5).translate(x, h / 2, 0);
-  const box = (x, y, z, sx, sy, sz) => new THREE.BoxGeometry(sx, sy, sz).translate(x, y, z);
-  const arm = (x1, y1, x2, y2) =>
-    new THREE.BoxGeometry(Math.hypot(x2 - x1, y2 - y1), 0.03, 0.03)
-      .rotateZ(Math.atan2(y2 - y1, x2 - x1))
-      .translate((x1 + x2) / 2, (y1 + y2) / 2, 0);
-  const ball = (x, y, z, r = 0.08) => new THREE.SphereGeometry(r, 6, 4).translate(x, y, z);
-  const head = (x, y, z = 0) => box(x, y, z, 0.18, 0.05, 0.1);
-  const round = [0, 1, 2, 3, 4, 5].map((k) => [
-    Math.cos((k * Math.PI) / 3) * 0.3,
-    Math.sin((k * Math.PI) / 3) * 0.3,
-  ]);
-
-  const types = [
-    // [structure parts, lamp parts]
-    /* 1 twin-arm highway */ [
-      [post(1.2), arm(-0.4, 1.2, 0.4, 1.2)],
-      [head(-0.4, 1.18), head(0.4, 1.18)],
-    ],
-    /* 2 cobra head      */ [[post(1.05), arm(0, 1.05, 0.38, 1.18)], [head(0.42, 1.18)]],
-    /* 3 high mast       */ [
-      [
-        post(2.8, 0.09, 0.05),
-        new THREE.TorusGeometry(0.3, 0.035, 4, 12).rotateX(Math.PI / 2).translate(0, 2.8, 0),
-      ],
-      round.map(([x, z]) => ball(x, 2.75, z, 0.09)),
-    ],
-    /* 4 curved arm      */ [
-      [post(0.7), arm(0, 0.7, 0.08, 0.88), arm(0.08, 0.88, 0.22, 0.96), arm(0.22, 0.96, 0.38, 0.96)],
-      [head(0.4, 0.94)],
-    ],
-    /* 5 parapet         */ [[post(0.32, 0.025)], [box(0.03, 0.34, 0, 0.1, 0.07, 0.1)]],
-    /* 6 tapered bridge  */ [[post(1.1, 0.07, 0.02), arm(0, 1.05, 0.28, 1.12)], [ball(0.3, 1.1, 0)]],
-    /* 7 T twin LED      */ [
-      [post(0.95), arm(-0.25, 0.95, 0.25, 0.95)],
-      [box(-0.22, 0.92, 0, 0.2, 0.03, 0.07), box(0.22, 0.92, 0, 0.2, 0.03, 0.07)],
-    ],
-    /* 8 Y twin arm      */ [
-      [post(0.75), arm(0, 0.75, -0.28, 1.05), arm(0, 0.75, 0.28, 1.05)],
-      [ball(-0.3, 1.06, 0), ball(0.3, 1.06, 0)],
-    ],
-    /* 9 L-shaped LED    */ [[post(0.9), arm(0, 0.9, 0.3, 0.9)], [box(0.3, 0.87, 0, 0.22, 0.03, 0.08)]],
-    /* 10 solar          */ [
-      [
-        post(0.75),
-        arm(0, 0.7, 0.22, 0.7),
-        new THREE.BoxGeometry(0.3, 0.02, 0.22).rotateZ(0.45).translate(0, 0.82, 0),
-      ],
-      [head(0.24, 0.68)],
-    ],
-    /* 11 wooden         */ [
-      [post(0.65, 0.045, 0.035), arm(0, 0.55, 0.2, 0.65), box(0, 0.62, 0, 0.03, 0.03, 0.25)],
-      [ball(0.22, 0.63, 0, 0.06)],
-    ],
-    /* 12 globe post     */ [[post(0.55, 0.035), box(0, 0.03, 0, 0.12, 0.06, 0.12)], [ball(0, 0.63, 0, 0.1)]],
-    /* 13 lantern        */ [
-      [post(0.45, 0.03), new THREE.ConeGeometry(0.11, 0.1, 4).translate(0, 0.61, 0)],
-      [box(0, 0.5, 0, 0.1, 0.12, 0.1)],
-    ],
-    /* 14 four-head      */ [
-      [post(1.3, 0.05), arm(-0.3, 1.3, 0.3, 1.3), box(0, 1.3, 0, 0.03, 0.03, 0.6)],
-      [head(-0.3, 1.28), head(0.3, 1.28), head(0, 1.28, -0.3), head(0, 1.28, 0.3)],
-    ],
-    /* 15 floodlight     */ [
-      [post(1.6, 0.06, 0.04), box(0, 1.6, 0, 0.06, 0.05, 0.5)],
-      [
-        box(0.05, 1.6, -0.18, 0.08, 0.13, 0.13),
-        box(0.05, 1.6, 0, 0.08, 0.13, 0.13),
-        box(0.05, 1.6, 0.18, 0.08, 0.13, 0.13),
-      ],
-    ],
-  ];
-  const spots = types.map(() => []);
+  const spots = LAMP_KEYS.map(() => []);
   const put = (type, x, y, z, dx = 1, dz = 0) => {
     lights.push([x, y, z, type]);
-    spots[type - 1].push([x, y - 0.065, z, Math.atan2(-dz, dx)]);
+    spots[type - 1].push([x, y - 0.03, z, Math.atan2(-dz, dx)]);
   };
 
   const roads = new Set();
   allRoads.m.forEach((cell) => cell.forEach(([r]) => roads.add(r)));
   const gap = { exp: 7, ramp: 5, ring: 6, art: 6, rural: 9, col: 5, street: 5 };
+  // Modern family: classic, disc, saucer, cone, rings. Heritage twins and the
+  // candelabra hold the boulevards, as in the reference street.
+  const modern = [3, 4, 5, 6, 7];
+  let serial = 0;
   for (const r of roads) {
     if (r.type === "art" && r.len < 12) continue; // roundabouts
     let next = 1.5,
@@ -1902,35 +1839,29 @@ function addPoles() {
         z = r.z[i] + nz * off;
       const y = wet || high ? r.y[i] : groundAt(x, z) + LIFT;
       if (allRoads.near(x, z, 0.08, (o, j) => o !== r && Math.abs(o.y[j] - y) < 0.5)) continue;
-      const hill = !wet && hAt(x, z) > 1.4;
       const type = wet
         ? 6
         : median
-          ? 1
+          ? 2
           : r.type === "exp"
-            ? 2
-            : r.type === "ramp"
-              ? 4
+            ? 1
+            : r.type === "art" && r.len > 150
+              ? 1
               : high
-                ? 5
+                ? 3
                 : r.type === "ring"
-                  ? 7
-                  : r.type === "art"
-                    ? r.len > 150
-                      ? 8
-                      : 9
-                    : hill
-                      ? 11
-                      : r.type === "rural"
-                        ? 10
-                        : r.type === "col"
-                          ? 12
-                          : 13;
+                  ? 4
+                  : r.type === "ramp"
+                    ? 5
+                    : r.type === "rural"
+                      ? 6
+                      : modern[(n + serial) % modern.length];
       put(type, x, y, z, -nx * side, -nz * side);
     }
+    serial++;
   }
   for (const c of zones) {
-    // high masts at interchanges
+    // candelabra at interchanges, standing in for the old high masts
     let count = 0;
     for (let k = 0; k < 24 && count < 4; k++) {
       const a = k * 2.4,
@@ -1938,13 +1869,13 @@ function addPoles() {
         x = c.x + Math.cos(a) * d,
         z = c.z + Math.sin(a) * d;
       if (wAt(x, z) < 1 || allRoads.near(x, z, 0.4)) continue;
-      put(3, x, hAt(x, z), z);
+      put(2, x, hAt(x, z), z);
       count++;
     }
   }
-  for (const c of circles) put(14, c.x, groundAt(c.x, c.z) + 0.15, c.z);
+  for (const c of circles) put(2, c.x, groundAt(c.x, c.z) + 0.15, c.z);
   for (const poly of [...portsW, ...piersW]) {
-    // harbour floodlights
+    // harbour lamps, turned to face the quay
     const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length,
       cz = poly.reduce((s, p) => s + p[1], 0) / poly.length;
     let walked = 0;
@@ -1958,43 +1889,32 @@ function addPoles() {
         const x = px + ((cx - px) / d) * 0.35,
           z = pz + ((cz - pz) / d) * 0.35;
         if (!allRoads.near(x, z, 0.15))
-          put(15, x, Math.max(0.3, hAt(x, z)), z, (px - x) / 0.35, (pz - z) / 0.35);
+          put(4, x, Math.max(0.3, hAt(x, z)), z, (px - x) / 0.35, (pz - z) / 0.35);
       }
       walked -= len;
     });
   }
 
-  const merge = (parts) => {
-    const pos = [];
-    for (const g of parts) pos.push(...(g.index ? g.toNonIndexed() : g).attributes.position.array);
-    const out = new THREE.BufferGeometry();
-    out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    out.computeVertexNormals();
-    return out;
-  };
-  const metal = new THREE.MeshLambertMaterial({ color: "#454b52" });
-  const wood = new THREE.MeshLambertMaterial({ color: "#6b4a2e" });
-  const glow = new THREE.MeshBasicMaterial({ color: "#ffe7a0" });
   const o = new THREE.Object3D();
-  types.forEach(([body, lamps], t) => {
+  LAMP_KEYS.forEach((key, t) => {
     if (!spots[t].length) return;
-    for (const [parts, mat] of [
-      [body, t === 10 ? wood : metal],
-      [lamps, glow],
-    ]) {
-      const im = new THREE.InstancedMesh(merge(parts), mat, spots[t].length);
+    for (const [mat, geo] of Object.entries(lampGeometry(key))) {
+      const im = new THREE.InstancedMesh(geo, LAMP_MATERIALS[mat], spots[t].length);
       spots[t].forEach(([x, y, z, a], i) => {
         o.position.set(x, y, z);
         o.rotation.set(0, a, 0);
+        o.scale.setScalar(LAMP_SCALE);
         o.updateMatrix();
         im.setMatrixAt(i, o.matrix);
       });
-      im.castShadow = mat !== glow;
-      stream(im, 38, "Lamps");
+      im.castShadow = mat === "metal" || mat === "silver";
+      im.receiveShadow = true;
+      stream(im, 34, "Lamps " + key + " " + mat);
       scene.add(im);
     }
   });
 }
+
 const baseAirports = addAirports;
 addAirports = () => {
   baseAirports();
