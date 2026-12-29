@@ -1,0 +1,7 @@
+# Resume from walk-candidate
+
+Keep Promenade 6dca98e untouched. Audit 83cb1c1 and engine 20fbb45 are the last locally verified milestones. The current branch is foundation. The third-person candidate is playable but P0.3 is still in progress. Do not advance dependent geography and water phases. See TASK_TRACKER.md, KNOWN_ISSUES.md and CHANGELOG.md for dependencies, modified files and failures.
+
+Start with npm ci in a clean extraction, then npm start and open http://127.0.0.1:8027/?local. Run node locomotion.test.mjs, node solids.test.mjs, node layout.test.mjs and node gameplay.mjs third in a second terminal. Use CHECKS.md for the offline and hardware harnesses. Use /?local&dev for inspection. See CONTROLS.md for controls.
+
+Next extend gameplay.mjs with measured boom clearance while orbiting beside a wall, under a bridge and beside a vehicle. Include thin and rotated obstacles. Compare to the rendered depth and add omitted static geometry to the index. Measure foot support over stairs, slopes and water in the actual scene. Replace free-drive placement with persistent vehicle seating and exit animation. Validate uninterrupted traversal on the target GPU, including 1080p timing, camera transitions, sustained memory and water. The two-core SwiftShader test environment cannot support real-time motion review. No target GPU was present. The rest of the phase list is in DEVELOPMENT_PLAN.md.

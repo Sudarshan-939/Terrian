@@ -62,7 +62,7 @@ const quad = new T.Mesh(
     vec4 old=prev*vec4(pos,1.);
     vec2 velocity=(p-.5-.5*old.xy/max(old.w,.01));
     float amount=length(velocity);
-    velocity*=.22*(1.-smoothstep(.025,.075,amount));
+    velocity*=min(.18,.95/max(length(velocity/pixel),.001))*(1.-smoothstep(.025,.075,amount));
     vec3 rgb=texture2D(image,p).rgb;
     if(amount>.001 && amount<.075)rgb=rgb*.52+.24*(texture2D(image,p-velocity).rgb+texture2D(image,p+velocity).rgb);
     // Bilateral depth comparisons and a soft highlight halo.

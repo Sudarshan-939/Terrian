@@ -1,3 +1,4 @@
+import {hero,developer} from './locomotion.js'
 import {promenade} from './world/promenade.js'
 import {joinWalks,walkHeight} from "./sidewalk.js"
 import { player } from "./drive.js";
@@ -389,7 +390,7 @@ import { draw, drawAgent, startModels, endModels, lit } from "./vehicles.js";
 const paint = [0xb3543a, 0xe1ded0, 0x1d303a, 0x557ba2, 0x4e5458, 0xf8b933, 0x9ca7a2];
 const heading = new T.Vector3();
 // Trace only the visible walkers against the actual spans emitted above. Skip overpasses.
-function footHeight(x, z, expected) {
+export function footHeight(x, z, expected) {
   let surface = Math.max(groundAt(x, z), walkHeight(x,z,expected),expected - 0.012);
   allRoads.near(x, z, 0.186, (r, i) => {
     const dx = r.x[i + 1] - r.x[i],
@@ -457,6 +458,11 @@ export function motion(camera, time, dt) {
     const distance = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2;
     if (walk && (wAt(x, z) < 1.2 || y - groundAt(x, z) > 0.25)) return;
     drawAgent(agent, x, walk || distance < 64 ? Math.max(y,footHeight(x,z,y)) : y, z, a, c, s, distance, tint, alpha, footHeight);
+  }
+  if(!developer&&!player.active){
+    const p=hero.p;
+    drawAgent(hero,p.x,p.y,p.z,Math.atan2(p.s,p.c),p.c,p.s,0,0,1,
+      hero.grounded?footHeight:()=>p.y);
   }
   for (const agent of cars) animate(agent, false);
   if (cam.y < 18) for (const agent of walkers) animate(agent, true);

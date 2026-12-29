@@ -1,9 +1,12 @@
+import { terrainCache } from "./chunks.js";
 import { REFRACTION } from "./water.js";
 import * as T from "three";
 
 // Static instances share a draw per material. Store contiguous runs for each
 // city cell and stream only the active runs when the camera crosses a cell.
 const terrainTiles = [];
+let cache;
+export const chunkStats = () => cache?.stats;
 // Regional views resolve individual facade fittings to less than a pixel.
 // Use the same instance transforms and albedo with a lighter lighting model.
 const atlasMaterials = new WeakMap();
@@ -66,7 +69,7 @@ export function stream(mesh, reach, label, detail = false) {
       if (horizontal > 0.4 && Math.abs(matrix[v + 5]) > 0.17) coarse.push(offset);
       offset++;
     }
-    runs.push({ x, z, first, end: offset });
+    runs.push({ x, z, first, end: offset, epoch: -1, dest: -1 });
   }
   mesh.frustumCulled = false;
   mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
@@ -95,7 +98,7 @@ export function stream(mesh, reach, label, detail = false) {
   streams.push({far,
     mesh,
     runs,
-    coarse,
+    epoch: 0,
     matrix,
     color,
     reach: (tiny ? Math.min(reach, 20) : reach) + span * 0.71 + 2,
@@ -109,20 +112,18 @@ export function surfaceTile(m, range) {
 }
 const facing = new T.Vector3(),
   prior = new T.Vector3();
-let lastAspect=0;
+let lastAspect=0, lastFov=0;
 const last = new T.Vector3(Infinity, 0, 0);
 export function focus(camera) {
   const p = camera.position;
   camera.getWorldDirection(facing);
-  if (camera.aspect===lastAspect && ((p.y>=42 && last.y>=42 && isFinite(last.x)) || (last.distanceToSquared(p) < (p.y>10?28:4) && prior.dot(facing) > 0.988 && (last.y>=42)===(p.y>=42)))) return;
+  if (camera.fov===lastFov && camera.aspect===lastAspect && ((p.y>=42 && last.y>=42 && isFinite(last.x)) || (last.distanceToSquared(p) < (p.y>10?28:4) && prior.dot(facing) > 0.988 && (last.y>=42)===(p.y>=42)))) return;
   lastAspect=camera.aspect;
+  lastFov=camera.fov;
   prior.copy(facing);
   last.copy(p);
   const regional=p.y>=42;
-  for(const {mesh, fine, remote, mat, atlas} of terrainTiles){
-    mesh.geometry = fine.boundingSphere.distanceToPoint(p) > 32 ? remote : fine;
-    mesh.material = regional ? atlas : mat;
-  }
+  cache?.update(terrainTiles,p,regional);
   const lift = Math.max(0, p.y - 4);
   // Small, non-shadow-casting details can omit cells outside the horizontal
   // view. Include the full cell plus margin for cached movement and heading.
@@ -133,16 +134,19 @@ export function focus(camera) {
     m.material = regional ? far : near;
     m.visible = regional ? !near.userData.lanePaint : m.geometry.boundingSphere.distanceToPoint(p) < range + lift * 5;
   }
-  for (const { mesh, far, runs, coarse, matrix, color, reach, detail, tiny } of streams) {
+  for (const batch of streams) {
+    const { mesh, far, runs, matrix, color, reach, detail, tiny } = batch;
     if(far)far.visible=regional;
     if (regional || (tiny && p.y > 70) || (detail && lift > reach)) {
       mesh.visible = false;
       continue;
     }
     const radius = detail ? reach : lift > 40 ? Infinity : reach + Math.min(46,lift * (tiny ? .65 : 2.4));
-    let n = 0;
+    let n = 0, lo = Infinity, hi = 0;
+    const epoch = ++batch.epoch;
     {
-      for (const { x, z, first, end } of runs) {
+      for (const run of runs) {
+        const { x, z, first, end } = run;
         if (p.y < 10 && (x - p.x) * facing.x + (z - p.z) * facing.z < -11) continue;
         if ((p.x - x) ** 2 + (p.z - z) ** 2 + (detail ? lift * lift : 0) > radius * radius) continue;
         if (horizontal > .95 && slope > 0 && (detail || (p.x-x)**2+(p.z-z)**2>24**2)) {
@@ -150,18 +154,33 @@ export function focus(camera) {
           const front = dx * fx + dz * fz, lateral = Math.abs(dx * fz - dz * fx);
           if (lateral > Math.max(0, front) * slope + (detail?9:17)) continue;
         }
-        mesh.instanceMatrix.array.set(matrix.subarray(first * 16, end * 16), n * 16);
-        if (color) mesh.instanceColor.array.set(color.subarray(first * 3, end * 3), n * 3);
+        // Reuse only immutable runs present at the same offset on the preceding
+        // compaction. An evicted run may have had its old destination overwritten.
+        if (run.epoch !== epoch-1 || run.dest !== n) {
+          mesh.instanceMatrix.array.set(matrix.subarray(first * 16, end * 16), n * 16);
+          if (color) mesh.instanceColor.array.set(color.subarray(first * 3, end * 3), n * 3);
+          lo = Math.min(lo,n);
+          hi = n + end - first;
+          run.dest = n;
+        }
+        run.epoch = epoch;
         n += end - first;
       }
     }
     mesh.visible = n > 0;
     mesh.count = n;
-    if (!n) continue;
+    if (!hi) continue;
     for (const a of [mesh.instanceMatrix, mesh.instanceColor])
       if (a) {
+        // Three clears ranges after upload. A hidden layer may still have a
+        // pending range, so fold it in instead of losing the previous edit.
+        let start = lo * a.itemSize, end = hi * a.itemSize;
+        for (const r of a.updateRanges) {
+          start = Math.min(start,r.start);
+          end = Math.max(end,r.start+r.count);
+        }
         a.clearUpdateRanges();
-        a.addUpdateRange(0, n * a.itemSize);
+        a.addUpdateRange(start,end-start);
         a.needsUpdate = true;
       }
   }
@@ -171,29 +190,21 @@ export function focus(camera) {
 export function gridTiles(scene, g, mat, nx, nz) {
   const span = 80,
     v = new T.Vector3();
+  cache=terrainCache(g,nx+1,span);
   for (let i = 0; i < nx; i += span)
     for (let j = 0; j < nz; j += span) {
-      const tile = new T.BufferGeometry(),
-        ids = [],
-        bounds = new T.Box3();
-      for (const [key, attr] of Object.entries(g.attributes)) tile.setAttribute(key, attr);
-      for (let z = j; z < Math.min(nz, j + span); z++)
-        for (let x = i; x < Math.min(nx, i + span); x++) {
-          const a = z * (nx + 1) + x,
-            b = a + nx + 1;
-          ids.push(a, b, a + 1, b, b + 1, a + 1);
-          bounds.expandByPoint(v.fromBufferAttribute(g.attributes.position, a));
-          bounds.expandByPoint(v.fromBufferAttribute(g.attributes.position, b + 1));
-        }
-      tile.setIndex(ids);
-      tile.boundingSphere = bounds.getBoundingSphere(new T.Sphere());
-      const m = new T.Mesh(tile, mat);
-      m.receiveShadow = m.castShadow = true;
-      const remote = new T.BufferGeometry();
-      for (const [key,attr] of Object.entries(g.attributes)) remote.setAttribute(key,attr);
-      remote.setIndex(simplifyTile(g, nx, i, j, Math.min(nx,i+span), Math.min(nz,j+span)));
-      remote.boundingSphere = tile.boundingSphere;
-      terrainTiles.push({mesh:m, fine:tile, remote, mat, atlas:atlasMaterial(mat)});
+      const right=Math.min(nx,i+span), bottom=Math.min(nz,j+span);
+      const bounds=new T.Box3();
+      for(let z=j;z<=bottom;z++) for(let x=i;x<=right;x++)
+        bounds.expandByPoint(v.fromBufferAttribute(g.attributes.position,z*(nx+1)+x));
+      const remote=new T.BufferGeometry();
+      for(const [key,attr] of Object.entries(g.attributes))remote.setAttribute(key,attr);
+      remote.setIndex(simplifyTile(g,nx,i,j,right,bottom));
+      remote.boundingSphere=bounds.getBoundingSphere(new T.Sphere());
+      const m=new T.Mesh(remote,mat);
+      m.receiveShadow=m.castShadow=true;
+      terrainTiles.push({mesh:m, fine:null, remote, mat, atlas:atlasMaterial(mat),
+        left:i, top:j, right, bottom});
       m.name = "Terrain";
       m.layers.enable(REFRACTION);
       scene.add(m);
@@ -229,6 +240,12 @@ function simplifyTile(g, nx, left, top, right, bottom) {
       out.push(mid,a,a+stride,mid,b,b+1,mid,c+stride,c,mid,d+1,d);
     }
   }
-  for(let z=top;z<bottom;z+=8)for(let x=left;x<right;x+=8)block(x,z,8);
+  for(let z=top;z<bottom;z+=8)for(let x=left;x<right;x+=8){
+    if(x+8<=right && z+8<=bottom)block(x,z,8);
+    else for(let j=z;j<Math.min(z+8,bottom);j++)for(let i=x;i<Math.min(x+8,right);i++){
+      const a=j*stride+i,b=a+stride;
+      out.push(a,b,a+1,b,b+1,a+1);
+    }
+  }
   return out;
 }

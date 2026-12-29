@@ -1,3 +1,7 @@
+# Current build
+
+Read CONTROLS.md for third-person controls and CHECKS.md for setup. The atlas controls below refer to developer mode at /?local&dev.
+
 # Hawkins City Atlas
 
 Run `npm start` from this folder and open [the local preview](http://127.0.0.1:8027/?local). The local mode uses the installed Three.js r160 files. Use [the CDN preview](http://127.0.0.1:8027/) to use the import map in index.html. On a clean installation, run `npm install` first.

@@ -1,3 +1,4 @@
+import {solids,developer} from './locomotion.js'
 import {rosette,contact} from './world/understory.js'
 import {displays} from './buildings/retail.js';
 import {scans,climate,skySample} from './photo.js';
@@ -325,6 +326,10 @@ export function part(shape, mat, tint, x, y, z, w, h, d, yaw = 0, roll = 0, pitc
   const small = isDetail;
   const key = shape + mat + ":" + small;
   if (!groups.has(key)) groups.set(key, { shape, mat, small, data: [] });
+  if (!developer && h>.046 && w>.006 && d>.006 && !roll && !pitch &&
+      ['box','tower','round','trunk'].includes(shape) &&
+      !['walk','road','shade','led','trim'].includes(mat))
+    solids.insert(x,y,z,w,h,d,yaw);
   obj.position.set(x, y, z);
   obj.rotation.set(pitch, yaw, roll, "YXZ");
   obj.scale.set(w, h, d);

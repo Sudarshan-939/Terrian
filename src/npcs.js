@@ -42,12 +42,13 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
   const pants=[0x344154,0x36343a,0x534534,0x757068][Math.floor(seed*61)%4]
   const hair=[0x392b24,0x634128,0x88613a,0x242025][Math.floor(seed*39)%4]
   const stride=Math.min(agent.v/.13,1)
-  const phase=(travel-((1-alpha)*agent.v)/30)*67+seed*8
+  const phase=agent.phase??(travel-((1-alpha)*agent.v)/30)*67+seed*8
   const idle=1-stride, footfall=Math.sin(phase)
   const time=models.time.value
   const primary=seed<.5?-1:1
   const shift=.0042*(idle*primary+Math.cos(phase)*stride)
-  const waist=.122+.0028*stride*Math.cos(phase*2)
+  const duck=agent.crouch||0,air=agent.air||0,swim=agent.stroke||0
+  const waist=.122-.068*duck-.015*(agent.landing||0)/.13+.0028*stride*Math.cos(phase*2)
   const shoulder=waist+.066+.0007*Math.sin(time*1.68+seed*20)
   const roll=.053*Math.sin(phase)*stride+.069*idle*primary
   const chest=-shift*.45
@@ -110,7 +111,7 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
   for(const k of [-1,1]){
     const f=k*stride*footfall, lift=Math.max(0,k*Math.cos(phase))*stride
     const ankleZ=.039*f+.014*idle*k*primary
-    const kneeZ=.019*f+.014*lift+.005+.004*k*idle
+    const kneeZ=.047*duck+.024*air+.019*f+.014*lift+.005+.004*k*idle
     const ankleX=k*(.0135+.005*idle)-.003*f
     const u=ankleX*scale,t=(ankleZ+.007)*scale
     const px=x+c*u+s*t,pz=z-s*u+c*t
@@ -119,8 +120,8 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
       const toe=.014*scale
       floor=Math.max(floor,footHeight(px+toe*s,pz+toe*c,y),footHeight(px-toe*s,pz-toe*c,y))
     }
-    const foot=.016*lift+.00875+T.MathUtils.clamp((floor-y+t*agent.p.slope)/scale,-.03,.03)
-    const knee=.061+.009*lift
+    const foot=.024*air+.016*lift+.00875+T.MathUtils.clamp((floor-y+t*agent.p.slope)/scale,-.03,.03)
+    const knee=.061-.013*duck+.019*air+.009*lift
     const kneeX=k*.011+shift*.57
     segment(close?trouser:limb,pants,kneeX,knee,kneeZ,shift+k*.012,waist-.002,0,.025,.028)
     segment(close?trouser:limb,pants,ankleX,foot+.006,ankleZ,kneeX,knee,kneeZ,.0187,.021)
@@ -135,7 +136,7 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
     const ex=chest+k*.034,ey=shoulder-.038-.004*k*primary,ez=-.021*f-.006+.005*k
     const bend=idle*(k===primary?.54:.16)
     const wx=chest+k*(.036+.003*Math.sin(phase)-.003*bend)
-    const wy=waist-.012+.006*Math.abs(f)+.029*bend,wz=.009-.04*f+.006*k+.031*bend
+    const wy=waist-.012+.065*air+.075*swim+.067*swim*Math.sin(phase+k*1.57)+.006*Math.abs(f)+.029*bend,wz=.009+.065*swim*Math.cos(phase+k*1.57)-.04*f+.006*k+.031*bend
     segment(close?sleeve:limb,top,ex,ey,ez,chest+k*.024,shoulder-.004,.004-k*.026*twist,.022,.024)
     segment(close?forearm:limb,seed>.45?top:skin,wx,wy,wz,ex,ey,ez,.014,.015)
     if(fine){

@@ -13,7 +13,7 @@ const server = createServer(async (req, res) => {
     )
       throw Error();
     let body = await readFile("." + path);
-    if (path === "/index.html" && req.url.endsWith("?local")) {
+    if (path === "/index.html" && new URL(req.url,"http://localhost").searchParams.has("local")) {
       body = body
         .toString()
         .replaceAll("https://cdn.jsdelivr.net/npm/three@0.160.0/", "/node_modules/three/");

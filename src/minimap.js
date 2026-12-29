@@ -1,3 +1,4 @@
+import {developer,hero} from './locomotion.js'
 import { traffic } from "./roads.js";
 import { player } from "./drive.js";
 import {
@@ -113,15 +114,16 @@ const colors = [
   "#cda3ff",
 ];
 export function mapFrame() {
+  const origin=developer?camera.position:player.active?player.p:hero.p;
   const big = frame.classList.contains("big"),
     scale = big ? 1 : 1.65;
   zoom =
     override || (big ? 1 : human || player.active ? 16 : Math.max(1.3, Math.min(12, 90 / camera.position.y)));
-  ox = clamp(X(camera.position.x) - 480 / zoom, 0, 960 - 960 / zoom);
-  oz = clamp(Z(camera.position.z) - 266 / zoom, 0, 532 - 532 / zoom);
+  ox = clamp(X(origin.x) - 480 / zoom, 0, 960 - 960 / zoom);
+  oz = clamp(Z(origin.z) - 266 / zoom, 0, 532 - 532 / zoom);
   if (!big) {
-    ox = X(camera.position.x) - 480 / zoom;
-    oz = Z(camera.position.z) - 266 / zoom;
+    ox = X(origin.x) - 480 / zoom;
+    oz = Z(origin.z) - 266 / zoom;
     ctx.fillStyle = "#397996";
     ctx.fillRect(0, 0, 960, 532);
   }
@@ -207,7 +209,7 @@ export function mapFrame() {
     }
   }
   camera.getWorldDirection(dir);
-  const { x, z } = camera.position,
+  const { x, z } = origin,
     theta = Math.atan2(dir.z, dir.x),
     f = Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
   ctx.save();

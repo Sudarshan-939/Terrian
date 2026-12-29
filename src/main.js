@@ -1,3 +1,5 @@
+import {developer} from './locomotion.js'
+import { monitor } from "./performance.js";
 import { player } from "./drive.js";
 import { scale as dimensions } from "./config.js";
 console.info("Calibrated scale", JSON.stringify(dimensions));
@@ -13,7 +15,7 @@ import { populate, clear, pois, counts, lots, themes } from "./fillers.js";
 import { setupLighting, lighting } from "./lighting.js";
 import { finishSigns } from "./world/details.js";
 import { finish, detailLevel } from "./materials.js";
-import { camera, update, human, flight } from "./cameras.js";
+import { beginPlay, camera, update, human, flight } from "./cameras.js";
 import { bake, mapFrame } from "./minimap.js";
 const $ = (id) => document.getElementById(id);
 async function stage(n, text) {
@@ -32,6 +34,7 @@ routes(clear);
 finish();
 finishSigns();
 setupLighting();
+beginPlay();
 lighting(camera, 0);
 console.info(
   JSON.stringify(pois.map((p) => [p.label, p.x | 0, p.z | 0, p.r])),
@@ -42,11 +45,11 @@ await stage(80, "Mapping landmarks");
 bake();
 await stage(95, "Lighting the skyline");
 // Prime both material variants and LOD buffers before removing the loading screen.
-for (const y of [515, 1, 23]) {
+for (const y of (developer?[515, 1, 23]:[])) {
   const c=camera.clone(); c.position.y=y; c.lookAt(5,0,2);
   detailLevel(c); treeDetail(c); motion(c,0,0); renderCity(c, true);
 }
-detailLevel(camera); treeDetail(camera); renderCity(camera);
+detailLevel(camera); treeDetail(camera); if(!developer)motion(camera,0,0); renderCity(camera);
 const directory = [
   ...pois,
   ...districtsW.map(({ p }, i) => {
@@ -96,12 +99,15 @@ let slow = 0,
   scale = nativeScale;
 renderer.info.autoReset = false;
 export const profile = {};
+const auditing = new URLSearchParams(location.search).has('audit');
+const meter = auditing ? monitor(renderer) : null;
+if(meter) addEventListener('pagehide',()=>meter.dispose());
 renderer.setAnimationLoop(() => {
   renderer.info.reset();
   const now = performance.now(),
     dt = Math.min(0.12, (now - prev) / 1000);
-  update(Math.min(0.12, (now - prev) / 1000));
-  lighting(camera, Math.min(0.12, (now - prev) / 1000));
+  update(dt);
+  lighting(camera, dt);
   prev = now;
   uniforms.time.value = now / 1000;
   detailLevel(camera);
@@ -110,6 +116,7 @@ renderer.setAnimationLoop(() => {
   const simStart = performance.now();
   motion(camera, now / 1000, dt);
   const drawStart = performance.now();
+  meter?.begin();
   renderCity(camera, !!flight);
   profile.sim = drawStart - simStart;
   profile.render = performance.now() - drawStart;
@@ -118,6 +125,7 @@ renderer.setAnimationLoop(() => {
     mapFrame();
     lastMap = now;
   }
+  meter?.end(now,profile,!!flight);
   n++;
   if (now - last > 750) {
     const { x, y, z } = camera.position;
@@ -151,6 +159,6 @@ renderer.setAnimationLoop(() => {
 });
 
 // Optional local instrumentation for the portable build. Keep default UI unchanged.
-if(new URLSearchParams(location.search).has('audit')){
-  window.cityAudit={renderer,profile,player,get flying(){return !!flight},camera};
+if(auditing){
+  window.cityAudit={report:meter.report,renderer,profile,player,get flying(){return !!flight},camera};
 }
