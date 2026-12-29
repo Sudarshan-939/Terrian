@@ -1,157 +1,153 @@
-import * as T from "three";
+import {portrait} from './portrait.js'
+import * as T from 'three'
 const clothes = [
-  0x436274, 0x477564, 0xf5dfcc, 0x913237, 0xb76f29, 0x252438, 0x334151, 0x6b5067, 0x4d729a, 0xd5c499,
-];
-export function pedestrian(
-  agent,
-  x,
-  y,
-  z,
-  c,
-  s,
-  close,
-  alpha,
-  footHeight,
-  part,
-  { shadow, shirt, limb, sphere, solid, face },
-) {
-  const { seed, travel } = agent;
-  // Articulated gait. Pin the shoe to the support plane on the stance half-cycle.
-  const scale = 0.51 + 0.083 * seed,
-    skin = [0x9b654a, 0xdaa989, 0x784b39, 0xc68868, 0xebba96][Math.floor(seed * 83) % 5];
-  const top = clothes[Math.floor(seed * 127) % 10],
-    pants = [0x213951, 0x292834, 0x504137, 0x676763][Math.floor(seed * 61) % 4];
-  const hair = [0x362920, 0x60391d, 0xb3804c, 0x211f22][Math.floor(seed * 39) % 4];
-  const stride = Math.min(agent.v / 0.13, 1),
-    phase = (travel - ((1 - alpha) * agent.v) / 30) * 67 + seed * 8;
-  const bob = 0.004 * stride * Math.cos(phase * 2),
-    waist = 0.118 + bob;
+  0x50636c, 0x496357, 0xd7cbbb, 0x893c39, 0x97633c, 0x3b3945, 0x394b57, 0x6b5067, 0x64849b, 0xc3b494,
+]
 
-  function body(mesh, col, u, v, t, w, h, d, angle = 0, roll = 0) {
-    part(mesh, col, u * scale, v * scale, t * scale, w * scale, h * scale, d * scale, angle, roll);
+// A fitted hairline follows the temple, ear and nape. Clumps are displaced
+// in local space, so the highlights move with the head, not the camera.
+export function hairGeometry(long){
+  const p=[],color=[],index=[]
+  const cols=40,rows=12
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    const a=i/cols*Math.PI*2,t=j/rows,c=Math.cos(a),s=Math.sin(a)
+    const side=1-T.MathUtils.smoothstep(c,.14,.71)
+    const line=1.035+.11*s+.046*Math.sin(5*a)+side*(.44+.89*Math.max(0,-c))
+    const v=.001+line*t
+    const curl=Math.sin(15*a+v*.86)+.37*Math.sin(26*a-v*1.35)
+    const r=Math.sin(v)*(.501+.017*curl)
+    const fall=long?side*Math.pow(t,3.3):0
+    p.push(s*(r+fall*.22),.54*Math.cos(v)+.037+.021*Math.sin(3*a)*t-fall*1.66,
+      c*r-.056-.34*fall)
+    const shade=.63+.35*(1-t)+.087*curl
+    color.push(shade,shade,shade)
+    if(i&&j){
+      const k=j*(cols+1)+i
+      index.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1)
+    }
   }
-  function bone(col, x, y, z, X, Y, Z, w) {
-    const dx = X - x,
-      dy = Y - y,
-      dz = Z - z,
-      len = Math.hypot(dx, dy, dz);
-    body(
-      limb,
-      col,
-      (x + X) / 2,
-      (y + Y) / 2,
-      (z + Z) / 2,
-      w,
-      len + w * 0.62,
-      w,
-      Math.atan2(dz, dy),
-      -Math.asin(dx / len),
-    );
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(color,3))
+  g.setIndex(index);g.computeVertexNormals()
+  return g
+}
+
+export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fine){
+  const {shadow,shirt,limb,sphere,solid,face,shoe,trouser,haircuts,sleeve,forearm}=models
+  const {seed,travel}=agent
+  const scale=.535+.062*seed
+  const skin=[0x956147,0xe1af92,0x784c3c,0xc88e70,0xe2b495][Math.floor(seed*83)%5]
+  const top=clothes[Math.floor(seed*127)%10]
+  const pants=[0x344154,0x36343a,0x534534,0x757068][Math.floor(seed*61)%4]
+  const hair=[0x392b24,0x634128,0x88613a,0x242025][Math.floor(seed*39)%4]
+  const stride=Math.min(agent.v/.13,1)
+  const phase=(travel-((1-alpha)*agent.v)/30)*67+seed*8
+  const idle=1-stride, footfall=Math.sin(phase)
+  const time=models.time.value
+  const primary=seed<.5?-1:1
+  const shift=.0042*(idle*primary+Math.cos(phase)*stride)
+  const waist=.122+.0028*stride*Math.cos(phase*2)
+  const shoulder=waist+.066+.0007*Math.sin(time*1.68+seed*20)
+  const roll=.053*Math.sin(phase)*stride+.069*idle*primary
+  const chest=-shift*.45
+  const twist=.162*footfall*stride+.122*idle*primary
+  function body(mesh,col,u,v,t,w,h,d,tilt=0,lean=0,yaw=0){
+    part(mesh,col,u*scale,v*scale,t*scale,w*scale,h*scale,d*scale,tilt,lean,yaw)
   }
-  part(shadow, 0xffffff, 0, 0.0014, 0, 0.089, 0.01, 0.113);
-  body(close ? shirt : limb, top, 0, waist + 0.041, 0.002, seed > 0.54 ? 0.062 : 0.056, 0.095, 0.039, 0.065);
-  body(sphere, pants, 0, waist, 0, 0.052, 0.035, 0.038);
-  body(limb, skin, 0, waist + 0.088, 0.004, 0.023, 0.038, 0.022);
-  body(close ? face : sphere, skin, 0, waist + 0.11, 0.006, 0.037, 0.046, 0.042);
-  body(sphere, hair, 0, waist + 0.122, 0.001, 0.0395, 0.025, 0.044);
-  if (close) {
-    const detail = seed < 0.34 ? 0xf7e9d7 : 0x343737;
-    for (const side of [-1, 1]) {
-      body(limb, detail, 0.009 * side, waist + 0.075, 0.017, 0.006, 0.022, 0.005, 0, 0.55 * side);
-      if (seed > 0.74) body(sphere, 0xe7c37b, 0.019 * side, waist + 0.105, 0.008, 0.003, 0.005, 0.004);
-      if (seed > 0.26 && seed < 0.62)
-        body(sphere, hair, 0.012 * side, waist + 0.098, 0.019, 0.009, 0.009, 0.006);
-    }
-    if (seed < 0.45) {
-      for (let i = 0; i < 4; i++)
-        body(sphere, 0xede2cd, 0, waist + 0.026 + i * 0.013, 0.022, 0.0025, 0.0025, 0.0025);
-    }
-    body(limb, top, 0, waist + 0.081, 0.004, 0.035, 0.013, 0.029);
-    body(solid, 0x9e8971, 0, waist + 0.006, 0.02, 0.01, 0.005, 0.002);
-    if (seed > 0.45) {
-      body(solid, 0x39383b, 0, waist + 0.042, 0.022, 0.0015, 0.063, 0.0016);
-      body(solid, 0xbfbfb6, 0, waist + 0.07, 0.024, 0.002, 0.006, 0.002);
-      body(solid, top, 0.014, waist + 0.053, 0.021, 0.017, 0.015, 0.003);
-    }
-    body(sphere, skin, 0, waist + 0.108, 0.026, 0.006, 0.01, 0.007);
-    body(sphere, 0x874738, 0, waist + 0.1, 0.023, 0.011, 0.002, 0.003);
-    for (let j = 0; j < 9; j++) {
-      const angle = (j - 4) * 0.46;
-      body(
-        sphere,
-        hair,
-        0.014 * Math.sin(angle),
-        waist + 0.12 + 0.003 * Math.cos(angle),
-        0.003 - 0.015 * Math.cos(angle),
-        0.011,
-        0.02,
-        0.012,
-        0.2,
-      );
-    }
-    if (seed > 0.64) {
-      for (const k of [-1, 1]) body(sphere, 0x232631, 0.008 * k, waist + 0.113, 0.025, 0.015, 0.009, 0.004);
-      body(solid, 0xb39b73, 0, waist + 0.115, 0.027, 0.009, 0.001, 0.001);
-    }
-    if (seed > 0.71) body(limb, hair, 0, waist + 0.097, -0.016, 0.04, 0.062, 0.024, 0.15);
-    if (seed < 0.22) {
-      body(sphere, top, 0, waist + 0.128, 0.002, 0.049, 0.019, 0.048);
-      body(solid, top, 0, waist + 0.125, 0.023, 0.043, 0.004, 0.024);
-    }
-    if (seed > 0.28 && seed < 0.64) body(limb, 0x503931, 0, waist + 0.042, -0.025, 0.051, 0.072, 0.029);
-    body(limb, 0x302f30, 0, waist + 0.006, 0, 0.054, 0.006, 0.039);
+  function segment(mesh,col,x,y,z,X,Y,Z,w,d=w){
+    const dx=X-x,dy=Y-y,dz=Z-z,len=Math.hypot(dx,dy,dz)
+    body(mesh,col,(x+X)*.5,(y+Y)*.5,(z+Z)*.5,w,len+w*.48,d,Math.atan2(dz,dy),-Math.asin(dx/len))
   }
-  for (let k of [-1, 1]) {
-    const f = k * stride * Math.sin(phase),
-      lift = Math.max(0, k * Math.cos(phase)) * stride;
-    const zf = 0.038 * f,
-      zk = 0.017 * f + 0.019 * lift + 0.007;
-    const u = k * 0.015 * scale,
-      t = (zf + 0.007) * scale;
-    const floor = close ? footHeight(x + c * u + s * t, z - s * u + c * t, y) : y;
-    const foot =
-      0.019 * lift + 0.009 + T.MathUtils.clamp((floor - y + t * agent.p.slope) / scale, -0.03, 0.03);
-    const knee = 0.062 + 0.012 * lift;
-    bone(pants, k * 0.014, knee, zk, k * 0.014, waist, 0, 0.025);
-    bone(pants, k * 0.015, foot, zf, k * 0.014, knee, zk, 0.021);
-    body(sphere, 0x1c1c1e, k * 0.015, foot, zf + 0.008, 0.022, 0.018, 0.042);
-    bone(top, k * 0.037, waist + 0.022, -0.015 * f - 0.006, k * 0.026, waist + 0.068, 0.003, 0.021);
-    bone(
-      seed > 0.45 ? top : skin,
-      k * 0.037,
-      waist - 0.013,
-      0.012 - 0.032 * f,
-      k * 0.037,
-      waist + 0.022,
-      -0.015 * f - 0.006,
-      0.017,
-    );
-    if (close && k === 1)
-      body(limb, 0x272931, k * 0.037, waist - 0.007, 0.012 - 0.03 * f, 0.018, 0.009, 0.019);
-    body(sphere, skin, k * 0.037, waist - 0.016, 0.012 - 0.032 * f, 0.016, 0.022, 0.016);
-    if (close) {
-      body(sphere, 0xd3c0ab, k * 0.007, waist + 0.113, 0.0225, 0.006, 0.0025, 0.002);
-      body(sphere, 0x291f1b, k * 0.007, waist + 0.113, 0.0236, 0.0026, 0.0026, 0.002);
-      body(sphere, hair, k * 0.007, waist + 0.116, 0.024, 0.008, 0.0015, 0.0018, 0, 0.075 * k);
-      body(sphere, skin, k * 0.019, waist + 0.11, 0.004, 0.006, 0.011, 0.007);
-      body(sphere, 0xaaa394, k * 0.015, foot - 0.006, zf + 0.008, 0.022, 0.006, 0.042);
-      for (let j = 0; j < 3; j++)
-        body(solid, 0x89877e, k * 0.015, foot + 0.006, zf + 0.012 + 0.003 * j, 0.012, 0.0016, 0.0014);
-      body(sphere, skin, k * 0.031, waist - 0.015, 0.018 - 0.032 * f, 0.009, 0.016, 0.009);
-      for (let j = 0; j < 4; j++)
-        body(
-          limb,
-          skin,
-          k * 0.037,
-          waist - 0.026,
-          0.006 + j * 0.004 - 0.032 * f,
-          0.0045,
-          0.008,
-          0.0045,
-          0.38,
-        );
-      if (seed > 0.28 && seed < 0.64)
-        body(limb, 0x503931, k * 0.021, waist + 0.055, 0.017, 0.007, 0.057, 0.006);
+  part(shadow,0xffffff,shift*scale,.0012,0,.077,.01,.091)
+  body(close?shirt:limb,top,(shift+chest)*.5,waist+.036,.002,.053+seed*.008,.083,.039,.058,roll,twist)
+  body(close?trouser:sphere,pants,shift,waist-.002,0,.049,.026,.034)
+  if(!fine)body(limb,skin,chest,shoulder+.011,.002,.0175,.031,.018,.19)
+  else body(sphere,skin,chest,shoulder+.008,.001,.015,.023,.016,.19)
+  const look=.29*Math.sin(time*.72+seed*37)+.19*primary+.038*footfall
+  const lean=.048*primary+.022*Math.cos(time*.84+seed*8)
+  const headY=shoulder+(fine?.028:.032)
+  function head(mesh,col,u,v,t,w,h,d,rx=0,rz=0){
+    body(mesh,col,chest+u*Math.cos(look)+t*Math.sin(look)-v*lean,
+      headY+v+u*lean,.006+t*Math.cos(look)-u*Math.sin(look),w,h,d,rx,rz+lean,look)
+  }
+  if(fine)portrait(head,models.portraits,skin,hair,seed,time)
+  else head(close?face:sphere,skin,0,0,0,.027,.035,.033)
+  if(!close)head(sphere,hair,0,.009,-.003,.028,.021,.033)
+  if(close&&!fine){
+    head(haircuts[+(seed>.728)],hair,0,0,-.0008,.029,.036,.035)
+    head(sphere,skin,0,-.0026,.0168,.0042,.0043,.004)
+    head(sphere,0x9b5748,0,-.0073,.0143,.008,.0016,.002)
+    head(sphere,0x62362c,0,-.0071,.0154,.0067,.00044,.00065)
+    for(const k of [-1,1]){
+      head(sphere,skin,k*.0128,-.001,.0008,.004,.0081,.005,-.17)
+      head(sphere,0xafa79a,k*.0053,.0022,.0126,.0052,.0014,.00155)
+      head(sphere,0x392c25,k*.0052,.0023,.0134,.00197,.00162,.00103)
+      head(sphere,hair,k*.0054,.0047,.0139,.0065,.0011,.0015,0,k*.099)
+      head(sphere,0x854c3c,k*.00125,-.0042,.0176,.0011,.00072,.0009)
+      if(seed>.62)head(sphere,0x232931,k*.006,.0022,.0147,.0118,.007,.0026)
+      body(limb,top,chest+k*.008,shoulder-.002,.016,.005,.018,.004,-.34,.63*k)
+    }
+    if(seed>.62)head(limb,0xcfc0a9,0,.003,.015,.006,.001,.001)
+  }
+  if(close){
+    // A soft collar on the neck pivot. Fit fastenings to the torso
+    // profile and share its side-to-side gait and shoulder rotation.
+    body(models.lapel,top,chest,shoulder+.007,.004,.025,.009,.024,.21,roll,twist)
+    for(const k of [-1,1])
+      segment(limb,top,chest+k*.003+.018*twist,shoulder-.005,.018,chest+k*.01,shoulder+.009,.009,.005)
+    for(let i=0;i<5;i++){
+      const dy=.011*i-.022,dz=.0186+.001*Math.sin(i*1.6+2.1)
+      body(sphere,0xc8bcaa,(shift+chest)*.5+dz*twist-dy*roll,waist+.036+dy,
+        .002+dz+.058*dy,.0021,.0021,.0023)
+    }
+    if(!fine&&seed>.29&&seed<.7){
+      body(limb,0x4e3c33,chest,waist+.037,-.026,.039,.059,.022)
+      for(const k of [-1,1])
+        segment(limb,0x493931,shift+k*.017,waist+.019,.014,chest+k*.015,shoulder+.004,.012,.005,.004)
+    }
+  }
+  for(const k of [-1,1]){
+    const f=k*stride*footfall, lift=Math.max(0,k*Math.cos(phase))*stride
+    const ankleZ=.039*f+.014*idle*k*primary
+    const kneeZ=.019*f+.014*lift+.005+.004*k*idle
+    const ankleX=k*(.0135+.005*idle)-.003*f
+    const u=ankleX*scale,t=(ankleZ+.007)*scale
+    const px=x+c*u+s*t,pz=z-s*u+c*t
+    let floor=close?footHeight(px,pz,y):y
+    if(fine && lift<.24){
+      const toe=.014*scale
+      floor=Math.max(floor,footHeight(px+toe*s,pz+toe*c,y),footHeight(px-toe*s,pz-toe*c,y))
+    }
+    const foot=.016*lift+.00875+T.MathUtils.clamp((floor-y+t*agent.p.slope)/scale,-.03,.03)
+    const knee=.061+.009*lift
+    const kneeX=k*.011+shift*.57
+    segment(close?trouser:limb,pants,kneeX,knee,kneeZ,shift+k*.012,waist-.002,0,.025,.028)
+    segment(close?trouser:limb,pants,ankleX,foot+.006,ankleZ,kneeX,knee,kneeZ,.0187,.021)
+    body(close?shoe:sphere,0x312e2a,ankleX,foot,ankleZ+.008,.018,.019,.039,.18*lift,0,k*.107)
+    if(close){
+      body(models.sole,0xb2a48c,ankleX,foot-.0065,ankleZ+.008,.019,.0045,.04,0,0,k*.107)
+      for(let j=0;j<3;j++)
+        body(solid,0xa29588,ankleX,foot+.007-j*.001,ankleZ+.009+.003*j,.011,.00086,.0011)
+      if(lift<.22)body(shadow,0xffffff,ankleX,.0027,ankleZ+.008,.042,.003,.066)
+    }
+    // Counter-swing, relaxed elbows and a slight inward turn of the palm.
+    const ex=chest+k*.034,ey=shoulder-.038-.004*k*primary,ez=-.021*f-.006+.005*k
+    const bend=idle*(k===primary?.54:.16)
+    const wx=chest+k*(.036+.003*Math.sin(phase)-.003*bend)
+    const wy=waist-.012+.006*Math.abs(f)+.029*bend,wz=.009-.04*f+.006*k+.031*bend
+    segment(close?sleeve:limb,top,ex,ey,ez,chest+k*.024,shoulder-.004,.004-k*.026*twist,.022,.024)
+    segment(close?forearm:limb,seed>.45?top:skin,wx,wy,wz,ex,ey,ez,.014,.015)
+    if(fine){
+      body(models.portraits.hands[+(k>0)],skin,wx,wy+.0008,wz,.014,.014,.014,-.09-.29*f-.59*bend,-k*.14,-.29*k)
+      if(k===1)body(limb,0x28323a,wx,wy+.001,wz,.013,.004,.015)
+      if(k===1)body(sphere,0xc5b493,wx+.006,wy+.001,wz,.0025,.007,.007)
+    }else body(limb,skin,wx,wy-.008,wz+.001,.0115,.021,.014,-.13-.28*f,k*.09)
+    if(close&&!fine){
+      if(k===1)body(limb,0x272729,wx,wy+.003,wz,.013,.005,.015)
+      body(limb,skin,wx-k*.005,wy-.008,wz+.006,.005,.013,.005,-.45)
+      for(let j=0;j<4;j++)
+        body(limb,skin,wx-k*.001,wy-.017,wz-.004+j*.003,.003,.01-.001*Math.abs(1-j),.003,-.2,k*-.22)
     }
   }
 }

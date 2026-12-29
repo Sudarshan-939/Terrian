@@ -342,7 +342,7 @@ export function landmarks({ place, center, pois, clear, reserve, occupied }) {
       if (wAt(u, v) > -4 || allRoads.near(u, v, 3.5)) continue;
       stats.ships++;
       const { b, hall, row } = kit({ x: u, z: v, y: -0.16, r: 3.35, a: theta });
-      b(steel, 0, 0, 0, 1.93, 0.18, 0.45, "steel");
+      b(steel, 0, 0, 0, 1.93, 0.18, 0.45, "hull");
       hall(-0.7, 0, 0.32, 0.38, 0.39, white, 0.18);
       row(5, (q, k) => {
         if (k)
@@ -370,7 +370,7 @@ export function landmarks({ place, center, pois, clear, reserve, occupied }) {
     if (wAt(x, z) > -7) continue;
     stats.ships++;
     const { b, hall, row } = kit({ x, y: -0.08, z, r: 4, a: hash(i) * 4 });
-    b(steel, 0, 0, 0, 1.95, 0.15, 0.47, "steel");
+    b(steel, 0, 0, 0, 1.95, 0.15, 0.47, "hull");
     hall(-0.72, 0, 0.31, 0.39, 0.27, white, 0.15);
     row(6, (u, k) => {
       if (k) {

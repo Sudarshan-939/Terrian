@@ -1,3 +1,5 @@
+import {streetFront} from './buildings/district.js'
+import {displayBay} from './buildings/retail.js';
 import { skyline } from "./buildings/skyline.js";
 import { frontage, crown } from "./buildings/facade.js";
 import { compound, lotSign, beacon, treeAt, hash } from "./world/details.js";
@@ -56,6 +58,7 @@ export function kit(p) {
     const retail = (id >= 49 && id <= 69) || id === 76 || id === 42 || id === 77;
     const tall = h > 1.7;
     b(col, u, v, t, w, h, d);
+    if(structure && v===0) streetFront(p,b,u,t,w,d,h);
     if (tall) {
       b(glass, u, v + 0.07, t, w + 0.029, h - 0.16, d + 0.029, "glass");
       for (let side of [-1, 1]) {
@@ -83,11 +86,11 @@ export function kit(p) {
       const front = t + d / 2 + 0.048,
         H = Math.min(0.34, h * 0.69);
       b(0x172435, u, 0, front, w * 0.94, H, 0.039, "steel");
-      b(0x73a7b8, u, 0.026, front + 0.022, w * 0.9, H - 0.047, 0.012, "glass");
-      for (const k of [-0.43, -0.15, 0.15, 0.43]) b(steel, u + k * w, 0, front + 0.039, 0.021, H, 0.03);
+      displayBay(b,u,H,front,w,variant);
+      for (const k of [-0.43, -0.15, 0.15, 0.43]) b(steel, u + k * w, 0, front + 0.064, 0.015, H, 0.038);
       b(0xfadba8, u, H - 0.028, front + 0.042, w * 0.89, 0.012, 0.015, "led");
       b(0x242c3c, u, H, front + 0.028, w * 0.96, 0.026, 0.14, "steel");
-      for (const k of [-1, 1]) b(0xfafafa, u + k * 0.028, 0.062, front + 0.044, 0.009, 0.081, 0.011, "steel");
+
       if (id === 76 || id === 42 || id === 69 || id === 55 || id === 53 || id === 61 || id === 77) {
         b(steel, u, H + 0.024, front + 0.046, w * 0.96, 0.118, 0.07);
         lotSign(p, p.title, u, H + 0.084, front + 0.085, w * 0.93, 0.112);
@@ -163,7 +166,41 @@ export function kit(p) {
     const height = h * 0.72 + 0.153;
     b(steel, 0, height - 0.07, 0.57, w, 0.14, 0.07);
     lotSign(p, p.title, 0, height, 0.611, w * 0.96, 0.137, fabric, "#fff5c4");
+    // A second occupied floor above the awning keeps the district
+    // silhouette visible from pavement level, clear of shop signage.
+    if(p.streetStyle==='deco'||p.streetStyle==='courtyard'){
+      const deco=p.streetStyle==='deco',y=Math.max(height+.084,h+.109)
+      const trim=deco?0xd4c190:0x95694e,face=deco?0xe4dfcc:0x8b503e
+      b(face,0,h-.02,-.065,w*.924,y-h+.36,.92,deco?'stone':'brick')
+      b(0x30404a,0,y+.044,.405,w*.85,.219,.025,'glass')
+      for(let i=-3;i<=3;i++){
+        b(face,w*i*.143,y+.026,.429,i%2?.035:.061,.269,.061,'stone')
+        b(trim,w*i*.143,y+.021,.447,.084,.025,.065,'steel')
+      }
+      if(deco){
+        for(const j of [0,1,2])b(j===1?fabric:face,0,y+.293+j*.032,.411,w*(1-.042*j),.03,.188,'stone')
+        for(const j of [-1,0,1])b(j===0?trim:face,j*.052,y+.03,.486,.047,.471-.063*Math.abs(j),.045,'stone')
+        for(const k of [-1,1])b(face,k*w*.447,y-.015,.41,.14,.306,.19,'stone','round')
+      }else{
+        b(0x494340,0,y,.487,w,.026,.193,'stone')
+        for(let j=-9;j<=9;j++)b(steel,w*j/19,y+.015,.571,.009,.119,.01,'steel')
+        b(steel,0,y+.128,.571,w,.013,.013,'steel')
+        b(trim,0,y+.32,.408,w,.034,.138,'stone')
+      }
+    }
     const stripes = 5 + 2 * Math.floor(variant * 4);
+    // Cafe blade sign and a sidewalk menu within the front setback.
+    if(id===60||id===57||id===63){
+      b(steel,w*.46,h*.79,.562,.019,.023,.316,'steel')
+      b(fabric,w*.46,h*.79-.163,.689,.027,.155,.154,'plain','round',0,0,Math.PI*.5)
+      for(const k of [-1,1]){
+        b(0x854f31,k*.059+.218,.002,.665,.009,.159,.018,'wood')
+        b(0x854f31,k*.059+.218,0,.705,.009,.16,.019,'wood','box',0,0,-.36)
+      }
+      b(fabric,.218,.033,.668,.116,.13,.013,'steel')
+      lotSign(p,'OPEN',.218,.107,.681,.112,.044,fabric,'#faf1d3')
+      for(let i=0;i<3;i++)b(0xffebc1,.218,.044+.012*i,.68,.064+.012*i,.003,.004,'plain')
+    }
     for (let j = 0; j < stripes; j++)
       b(
         j % 2 ? col : white,
@@ -180,7 +217,18 @@ export function kit(p) {
         0.14,
       );
     b(col, 0, h * 0.72, 0.46, w + 0.12, 0.09, 0.33, "steel");
-    trim(0, h * 0.74, 0.633, w + 0.1, 0.058, 0.025, col);
+    // Scalloped canvas valance, rolled hem and tapered parapet.
+    for(let i=0;i<stripes;i++){
+      const x=w*((i+.5)/stripes-.5), tint=i%2?fabric:0xe6d4a8
+      b(tint,x,height-.184,.64,w/stripes,.113,.014,'plain')
+      b(tint,x,height-.202,.64,w/stripes,.012,.043,'plain','round',0,0,Math.PI/2)
+    }
+    for(let i=0;i<3;i++)
+      b(i===1?fabric:0xd3c7b3,0,h+.024+i*.031,.266,w*(.89-.28*i),.033,.16,'stone')
+    for(const k of [-1,1]){
+      b(0xc1aa7a,k*(w*.5-.024),.003,.394,.039,h+.038,.103,'stone')
+      b(fabric,k*(w*.5-.024),.037,.448,.012,h-.021,.011,'steel')
+    }
     b(steel, -0.32, h + 0.04, -0.35, 0.34, 0.13, 0.29, "steel");
   }
   function tower(h, u = 0, w = 1.32, v = 0.44) {
@@ -606,7 +654,17 @@ export function build(id, lot) {
       break;
     case 60:
       shop(0x965434, 0.55, 1.02);
-      for (const i of [-0.57, 0.57]) cyl(wall, i, 0, 0.74, 0.28, 0.17);
+      for (const i of [-.57,.57]){
+        // Outdoor tables with sunlit tops, pedestal and paired seats.
+        cyl(steel,i,0,.74,.05,.146)
+        cyl(0x967052,i,.146,.74,.233,.016)
+        for(const k of [-1,1]){
+          const u=i+.168*k
+          b(steel,u,0,.74,.016,.094,.074,'steel')
+          b(0x915d43,u,.09,.74,.104,.014,.116,'wood')
+          b(0x915d43,u+k*.05,.097,.74,.012,.105,.116,'wood')
+        }
+      }
       break;
     case 61:
       house(0, -0.36, 1.45, blue);

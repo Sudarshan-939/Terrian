@@ -1,10 +1,11 @@
+import { browserOptions } from "./browser-options.mjs";
 import { chromium } from "playwright-core";
 import { mkdir, writeFile } from "node:fs/promises";
 export async function check(id) {
   const n = Number(id),
     dir = "checks/" + n;
   await mkdir(dir, { recursive: true });
-  const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch({ ...browserOptions(), args: ["--enable-unsafe-swiftshader"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 680 } }),
       errors = [];

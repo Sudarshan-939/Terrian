@@ -23,7 +23,7 @@ export function trafficSystem(roads, cars, walkers) {
       exit: exit && { road: ids.get(exit.road), stop: exit.road.controls.indexOf(exit.stop) },
     })),
   }));
-  const worker = new Worker(new URL("./trafficWorker.js", import.meta.url), { type: "module" });
+  const worker = new Worker(typeof INLINE_WORKER === "undefined" ? new URL("./trafficWorker.js", import.meta.url) : URL.createObjectURL(new Blob([INLINE_WORKER],{type:"text/javascript"})), { type: "module" });
   let ready = false,
     started = false,
     time = 0,

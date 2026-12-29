@@ -149,3 +149,8 @@ renderer.setAnimationLoop(() => {
     n = 0;
   }
 });
+
+// Optional local instrumentation for the portable build. Keep default UI unchanged.
+if(new URLSearchParams(location.search).has('audit')){
+  window.cityAudit={renderer,profile,player,get flying(){return !!flight},camera};
+}

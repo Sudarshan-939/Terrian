@@ -1,3 +1,4 @@
+import { browserOptions } from "./browser-options.mjs";
 import { createServer } from "node:http";
 import { readFile, writeFile } from "node:fs/promises";
 
@@ -33,7 +34,7 @@ if (process.argv[3]) {
   }
 } else if (process.argv.includes("--test")) {
   const { chromium } = await import("playwright-core");
-  const browser = await chromium.launch({ channel: "chrome", args: ["--enable-unsafe-swiftshader"] });
+  const browser = await chromium.launch({ ...browserOptions(), args: ["--enable-unsafe-swiftshader"] });
   try {
     const page = await browser.newPage({ viewport: { width: 1080, height: 680 } });
     const errors = [];

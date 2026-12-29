@@ -1,3 +1,5 @@
+import {promenade} from './world/promenade.js'
+import {joinWalks,walkHeight} from "./sidewalk.js"
 import { player } from "./drive.js";
 import { scale } from "./config.js";
 import { trafficSystem } from "./world/mobility.js";
@@ -334,6 +336,8 @@ export function routes(clear) {
     }
     serial++;
   }
+  joinWalks(roads,scene,lift,groundAt);
+  promenade(roads,clear);
   plantPalms();
   intersections();
   // Directed merges link each ramp to both host highways. At grade
@@ -386,7 +390,7 @@ const paint = [0xb3543a, 0xe1ded0, 0x1d303a, 0x557ba2, 0x4e5458, 0xf8b933, 0x9ca
 const heading = new T.Vector3();
 // Trace only the visible walkers against the actual spans emitted above. Skip overpasses.
 function footHeight(x, z, expected) {
-  let surface = Math.max(groundAt(x, z), expected - 0.012);
+  let surface = Math.max(groundAt(x, z), walkHeight(x,z,expected),expected - 0.012);
   allRoads.near(x, z, 0.186, (r, i) => {
     const dx = r.x[i + 1] - r.x[i],
       dz = r.z[i + 1] - r.z[i],
@@ -450,7 +454,7 @@ export function motion(camera, time, dt) {
       c = last.c + (p.c - last.c) * alpha,
       a = Math.atan2(s, c);
     const tint = paint[Math.floor(seed * paint.length)];
-    const distance = (x - cam.x) ** 2 + (z - cam.z) ** 2;
+    const distance = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2;
     if (walk && (wAt(x, z) < 1.2 || y - groundAt(x, z) > 0.25)) return;
     drawAgent(agent, x, walk || distance < 64 ? Math.max(y,footHeight(x,z,y)) : y, z, a, c, s, distance, tint, alpha, footHeight);
   }

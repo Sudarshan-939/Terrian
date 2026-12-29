@@ -184,6 +184,13 @@ export function trackAt(x, z, pad = 0) {
 }
 // Extruded rectangular strips share their vertices at every bend, including the grade transitions.
 function ribbons(l) {
+  // Each strip overlaps by exactly one section, including grade transitions.
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true});
+  for(let i=0;i<l.points.length-1;i+=96)
+    railSection({...l,points:l.points.slice(i,i+97)},mat);
+  sleepers(l);
+}
+function railSection(l,mat) {
   const position = [],
     color = [],
     index = [];
@@ -229,11 +236,13 @@ function ribbons(l) {
   g.computeVertexNormals();
   const mesh = new T.Mesh(
     g,
-    new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, flatShading: true }),
+    mat,
   );
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.name = l.name + (l.mainline ? " ballast" : " viaduct");
   scene.add(mesh);
+}
+function sleepers(l) {
   for (let d = 0.06; d < l.len; d += 0.155) {
     const p = point(l, d);
     box(p.x, p.y + 0.011, p.z, 0.69, 0.023, 0.046, 0x756e60, p.a, "plain", p.pitch);

@@ -1,3 +1,4 @@
+import {scans} from './photo.js';
 import * as T from "three";
 
 // Periodic, five-octave value noise. Derive all channels from a single
@@ -64,15 +65,18 @@ export function grain(kind) {
 export function groundFinish(map) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.93 });
   m.onBeforeCompile = (s) => {
-    for (const kind of ["grass", "sand"]) s.uniforms[kind] = { value: grain(kind).map };
+    for (const kind of ["grass", "sand"]) s.uniforms[kind] = { value: (kind==="grass"?scans.leafy_grass:scans.coast_sand_01).map };
     s.fragmentShader =
       "uniform sampler2D grass, sand;\n" +
       s.fragmentShader.replace(
         "#include <map_fragment>",
         `
       vec3 albedo=texture2D(map,vMapUv).rgb;
-      vec3 turf=texture2D(grass,vMapUv*3.).rgb;
-      vec3 dune=texture2D(sand,vMapUv*1.3).rgb;
+      vec3 turf=texture2D(grass,vMapUv*16.).rgb*vec3(1.54,2.05,2.32);
+      vec3 dry=texture2D(grass,mat2(.64,.77,-.77,.64)*vMapUv*5.73).rgb;
+      float straw=smoothstep(.045,.26,dry.g);
+      turf*=mix(vec3(.74,.71,.62),vec3(1.49,1.22,.91),straw);
+      vec3 dune=texture2D(sand,vMapUv*12.).rgb*vec3(3.,3.7,4.55);
       albedo=mix(albedo,turf,smoothstep(.008,.05,vColor.g-vColor.r));
       albedo=mix(albedo,dune,smoothstep(.06,.20,vColor.r-vColor.b));
       diffuseColor.rgb*=albedo;`,
@@ -81,19 +85,27 @@ export function groundFinish(map) {
   return m;
 }
 export function paving(kind) {
-  const m = new T.MeshStandardMaterial({ ...grain(kind) });
+  const m = new T.MeshStandardMaterial({ ...scans.concrete_floor_worn_001, normalScale:new T.Vector2(.43,.43) });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = s.vertexShader.replace(
+    s.vertexShader = "varying vec2 slab;\n"+s.vertexShader.replace(
       "#include <uv_vertex>",
       `#include <uv_vertex>
       vec3 dims=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-      vMapUv*=max(vec2(.25),vec2(dims.x,dims.z)*3.);
+      // Segment-relative joins keep cuts perpendicular to curved walks.
+      vec2 planeUV=vec2(position.x+.5,position.z+.5);
+      slab=planeUV*max(vec2(1.),floor(dims.xz*vec2(6.,7.)+.5));
+      vMapUv=vec2(abs(normal.x)>.8?planeUV.y*dims.z:planeUV.x*dims.x,abs(normal.y)>.5?planeUV.y*dims.z:(position.y+.5)*dims.y)*3.+instanceMatrix[3].xz*.42;
       vNormalMapUv=vMapUv;vRoughnessMapUv=vMapUv;`,
     );
-    s.fragmentShader = s.fragmentShader.replace(
+    s.fragmentShader = "varying vec2 slab;\n"+s.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-      diffuseColor.rgb*=.76+.24*smoothstep(0.,.04,min(vMapUv.x,vMapUv.y));`,
+      vec2 cut=abs(fract(slab+.5)-.5);
+      float join=min(cut.x,cut.y), blur=max(.004,fwidth(join)*.65);
+      float nearby=1.-smoothstep(1.,4.,length(vViewPosition));
+      float seam=1.-smoothstep(.004,.008+blur,join);
+      float bevel=smoothstep(.008,.021,join)*(1.-smoothstep(.021,.039,join));
+      diffuseColor.rgb*=7.4*(1.+nearby*(.12*bevel-.53*seam-.14*(1.-smoothstep(.02,.15,join))));`,
     );
   };
   return m;

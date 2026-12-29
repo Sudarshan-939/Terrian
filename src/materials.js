@@ -1,3 +1,7 @@
+import {rosette,contact} from './world/understory.js'
+import {displays} from './buildings/retail.js';
+import {scans,climate,skySample} from './photo.js';
+import { REFRACTION, wetSurface } from "./water.js";
 import { grain, paving } from "./surfaces.js";
 import { stream, focus } from "./visibility.js";
 import * as T from "three";
@@ -71,7 +75,7 @@ function surface(type, rough, metal, light) {
     m.clearcoatRoughness = 0.08;
     m.roughness = 0.62;
   }
-  if (type === "stone") m.map = grain("stucco").map;
+
   if (["wood", "brick", "stone", "rib"].includes(type)) {
     const pixels = m.bumpMap.image.getContext("2d").getImageData(0, 0, 256, 256).data;
     const H = (x, y) => pixels[4 * ((x & 255) + (y & 255) * 256)] / 255;
@@ -90,6 +94,7 @@ function surface(type, rough, metal, light) {
     normal.needsUpdate = true;
     m.bumpMap = null;
   }
+  if(type==="stone") Object.assign(m,scans.concrete_wall_008,{normalScale:new T.Vector2(.5,.5)});
   if (["wood", "brick", "rib", "stone"].includes(type)) {
     m.onBeforeCompile = (s) => {
       s.vertexShader = s.vertexShader.replace(
@@ -100,18 +105,27 @@ function surface(type, rough, metal, light) {
  vec2 scaleUV=max(vec2(.16),vec2(abs(normal.x)>.7?dims.z:dims.x,abs(normal.y)>.7?dims.z:dims.y)*1.8);
  vMapUv*=scaleUV; vNormalMapUv*=scaleUV;vRoughnessMapUv*=scaleUV;`,
       );
+      if(type==="stone") s.fragmentShader=s.fragmentShader.replace("#include <map_fragment>",`
+ #include <map_fragment>
+ float mortar=min(fract(vMapUv.y*2.),fract(vMapUv.x));
+ diffuseColor.rgb*=2.9*(1.-.28*(1.-smoothstep(.0,.012,mortar))*(1.-smoothstep(2.,10.,length(vViewPosition))));
+ `);
     };
+    m.customProgramCacheKey=()=>type;
+    if(type==="stone")m.userData.atlasGain=2.9;
   }
   if (type === "glass")
     m.onBeforeCompile = (s) => {
-      s.uniforms.dark = uniforms.dark;
+      s.uniforms.dark = uniforms.dark; s.uniforms.panorama=climate.panorama;
       s.fragmentShader =
-        "uniform float dark;\nvarying float shade;\n" +
+        skySample+"uniform float dark;\nvarying float shade;\n" +
         s.fragmentShader
           .replace(
             "#include <emissivemap_fragment>",
             `
  #include <emissivemap_fragment>
+ float occupied=fract(sin(dot(floor(vMapUv*16.)+shade,vec2(13.1,71.9)))*4621.);
+ totalEmissiveRadiance*=.13+.87*step(.54,occupied);
  totalEmissiveRadiance*=mix(vec3(1.,.83,.56),vec3(.39,.85,2.75),smoothstep(.33,.68,shade))*(.44+shade*.65);`,
           )
           .replace(
@@ -123,6 +137,7 @@ function surface(type, rough, metal, light) {
  float silhouette=.04+.28*fract(sin(floor(col*.55)*31.)*276.2);
  float skyline=smoothstep(silhouette-.13,silhouette+.13,refl.y);
  vec3 sky=mix(vec3(.54,.67,.79),vec3(.043,.18,.36),clamp(refl.y,0.,1.));
+ sky=mix(sky,min(vec3(2.),evening(refl)),.68);
  vec2 panes=fract(vMapUv*16.);
  float rail=smoothstep(.0,.036,min(panes.x,1.-panes.x))*smoothstep(.0,.07,min(panes.y,1.-panes.y));
  outgoingLight+=mix(vec3(.035,.064,.09),sky,skyline)*(.22+fresnel*.8)*(1.-dark*.92);
@@ -134,10 +149,20 @@ function surface(type, rough, metal, light) {
  float room=step(.065,back.x)*step(back.x,.935)*step(.13,back.y)*step(back.y,.91);
  float blind=step(.72,fract(sin(dot(floor(vMapUv*16.),vec2(33.7,47.1)))*786.13));
  float detail=1.-smoothstep(3.,18.,length(vViewPosition));
+ // Vary room finishes and recess depth without adding facade geometry.
+ float roomSeed=fract(sin(dot(floor(vMapUv*16.)+shade,vec2(13.1,71.9)))*4621.);
+ float recess=min(min(back.x,1.-back.x),min(back.y,1.-back.y));
  vec3 office=mix(vec3(.025,.036,.052),vec3(.12,.099,.071),room);
+ office*=mix(vec3(.42,.55,.76),vec3(1.14,.95,.8),roomSeed)*(.48+.52*smoothstep(.03,.29,recess));
  office+=vec3(.14,.125,.086)*step(.76,back.y)*room;
- outgoingLight=mix(outgoingLight,outgoingLight*.74+office*(1.-dark*.8),detail*.65);
- outgoingLight+=vec3(.12,.115,.092)*blind*step(.46,panes.y)*step(.22,fract(panes.y*13.))*detail;
+ outgoingLight=mix(outgoingLight,outgoingLight*(.36+.38*roomSeed)+office*(1.-dark*.8),detail*.88);
+ outgoingLight+=vec3(.12,.115,.092)*(.25+.75*roomSeed)*blind*step(.46,panes.y)*step(.22,fract(panes.y*13.))*detail;
+ // Recessed frames catch warm light on the lower and outward-facing edges.
+ float jamb=1.-smoothstep(.012,.036,abs(panes.x-.055));
+ float facingEdge=clamp(dot(normal,mat3(viewMatrix)*normalize(vec3(-.72,.275,-.48))),0.,1.);
+ outgoingLight+=vec3(.21,.19,.16)*jamb*detail*facingEdge*(1.-dark);
+ float sill=smoothstep(.06,.10,panes.y)*(1.-smoothstep(.10,.14,panes.y));
+ outgoingLight+=vec3(.18,.19,.2)*sill*detail*(1.-dark);
  outgoingLight*=mix(1.,.28+.72*rail,1.-smoothstep(12.,32.,length(vViewPosition)));
  #include <opaque_fragment>`,
           );
@@ -146,7 +171,10 @@ function surface(type, rough, metal, light) {
         s.vertexShader.replace(
           "#include <uv_vertex>",
           `#include <uv_vertex>
- vec2 tiles=vec2(max(.125,floor(length(instanceMatrix[0].xyz)*(6.+fract(instanceMatrix[3].z)*4.))/16.),max(.0625,floor(length(instanceMatrix[1].xyz)*4.5)/16.));
+ // Use the width of each facade, including wrapped tower walls.
+ float faceWidth=length(instanceMatrix[0].xyz);
+ if(abs(normal.x)>.99 && abs(position.z)>.49)faceWidth=length(instanceMatrix[2].xyz);
+ vec2 tiles=vec2(max(.125,floor(faceWidth*(6.+fract(instanceMatrix[3].z)*4.))/16.),max(.0625,floor(length(instanceMatrix[1].xyz)*4.5)/16.));
  shade=fract(instanceMatrix[3].x*3.31+instanceMatrix[3].z*7.17);
  vec2 shift= floor(fract(instanceMatrix[3].xz*.735)*16.)/16.;
  vMapUv+=shift/tiles; vEmissiveMapUv+=shift/tiles;
@@ -222,13 +250,17 @@ for (const m of [bark, leaves, needles]) {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
- float nearTree=smoothstep(9.8,11.1,distance(cameraPosition,instanceMatrix[3].xyz));
+ float nearTree=smoothstep(4.9,5.7,distance(cameraPosition,instanceMatrix[3].xyz));
  transformed*=nearTree;`,
     );
   };
 }
 export const mats = {
+  shade: contact(),
+  planting: new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),
   bark,
+  display: displays(),
+  storeGlass: new T.MeshStandardMaterial({transparent:true, opacity:.31, roughness:.115, depthWrite:false, envMapIntensity:.67}),
   walk: paving("concrete"),
   led: new T.MeshBasicMaterial(),
   needles,
@@ -244,15 +276,20 @@ export const mats = {
   trim: surface("trim", 70, 70, 0x354646),
   plain: new T.MeshLambertMaterial({ flatShading: true }),
 };
+mats.hull = wetSurface(mats.steel.clone());
 const kerb = new T.Shape();
 kerb.moveTo(-0.5, -0.5);
 kerb.lineTo(0.5, -0.5);
-kerb.lineTo(0.5, 0.44);
+kerb.lineTo(0.5, 0.426);
+kerb.lineTo(0.452, 0.478);
 kerb.lineTo(0.33, 0.5);
 kerb.lineTo(-0.33, 0.5);
-kerb.lineTo(-0.5, 0.44);
+kerb.lineTo(-0.452, 0.478);
+kerb.lineTo(-0.5, 0.426);
 kerb.closePath();
 const geo = {
+  contact: new T.PlaneGeometry().rotateX(-Math.PI/2),
+  shrub: rosette(),
   curb: new T.ExtrudeGeometry(kerb, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5),
   trunk: new T.CylinderGeometry(0.29, 0.5, 1, 5, 1, true),
   pine,
@@ -279,7 +316,9 @@ export function part(shape, mat, tint, x, y, z, w, h, d, yaw = 0, roll = 0, pitc
   if (mat === "foliage") mat = shape === "oak" ? "leaves" : "needles";
   // Keep high-volume batches spatially local for Three's frustum culling.
   const isDetail =
+    shape === "shrub" || shape === "contact" ||
     shape === "bed" ||
+    (shape === "round" && Math.min(w,h,d)<.049) ||
     (shape === "ball" && w < 0.15) ||
     shape === "leaf" ||
     (shape === "box" && (Math.min(w, h, d) < 0.045 || Math.max(w, h, d) < 0.22));
@@ -293,10 +332,16 @@ export function part(shape, mat, tint, x, y, z, w, h, d, yaw = 0, roll = 0, pitc
   groups.get(key).data.push(...obj.matrix.elements, ...color.set(tint).toArray());
 }
 export const detailLevel = focus;
+const wrapped={}
+for (const shape of ["round","tower","prism"]){
+  const cylinder=geo[shape].clone(), uv=cylinder.attributes.uv
+  for(let j=0;j<uv.count;j++)uv.setX(j,uv.getX(j)*3)
+  wrapped[shape]=cylinder
+}
 export function finish() {
   for (const { shape, mat, small, data } of groups.values()) {
     const mesh = new T.InstancedMesh(
-      geo[shape],
+      mat==="glass" && wrapped[shape] || geo[shape],
       small && ["steel", "stone", "rib"].includes(mat) ? mats.plain : mats[mat],
       data.length / 19,
     );
@@ -318,9 +363,11 @@ export function finish() {
       mesh.geometry.setAttribute("color", new T.BufferAttribute(rgb, 3));
     }
     if (shape === "box") mesh.material.vertexColors = true;
+    if(!small && ["glass","stone","brick","steel","rib"].includes(mat)) mesh.layers.enable(5);
+    if (mat === "hull") mesh.layers.enable(REFRACTION);
     mesh.castShadow = !small && mat !== "trim";
     mesh.receiveShadow = true;
-    stream(mesh, small ? 15 : shape === "box" || shape === "tower" ? 66 : 45, shape + " " + mat, small);
+    stream(mesh, shape==="shrub"||shape==="contact" ? 5.5 : small ? 15 : shape === "box" || shape === "tower" ? 66 : 45, shape + " " + mat, small);
     scene.add(mesh);
   }
   groups.clear();

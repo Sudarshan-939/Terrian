@@ -23,7 +23,7 @@ function crown(detail) {
       f,
       (0.023 - 0.01 * f) * Math.cos((i * 6.283) / N),
     ];
-    const bands = detail ? 23 : 3;
+    const bands = detail ? 14 : 3;
     for (let i = 0; i < bands; i++) {
       const a = -0.1 + i / bands,
         b = a + 1 / bands;
@@ -36,25 +36,25 @@ function crown(detail) {
       );
     }
   }
-  const leaves = detail ? 16 : 10;
+  const leaves = detail ? 15 : 9;
   for (let j = 0; j < leaves; j++) {
-    const a = j * 2.4,
+    const a = j * 2.4+.112*Math.sin(j*8.1),
       s = Math.sin(a),
       c = Math.cos(a),
       f = j / leaves;
     const pt = (u, w = 0) => [
       0.027 + s * u * (0.44 - 0.23 * f) + c * w,
-      0.895 + (0.37 + 0.29 * f) * u - 0.54 * u * u - Math.abs(w) * 0.92,
+      0.895 + (0.37 + 0.29 * f) * u - (.50+.095*Math.sin(j*1.33)) * u * u - Math.abs(w) * 0.92,
       c * u * (0.44 - 0.23 * f) - s * w,
     ];
-    const n = detail ? 19 : 5;
+    const n = detail ? 13 : 4;
     for (let i = 0; i < n; i++) {
       const t = i / n,
         b = t + 1 / n;
       for (const sign of [-1, 1]) {
-        const width = sign * (0.012 + 0.067 * Math.sin(Math.PI * b) ** 0.67);
+        const width = sign * (0.012 + (.055+.02*Math.sin(i*4.2+j*2.31+sign)) * Math.sin(Math.PI * b) ** 0.67);
         const col = [0.045 + 0.092 * f, 0.128 + 0.16 * f + 0.043 * Math.sin(i * 3.4), 0.023 + 0.032 * f];
-        quad(pt(t), pt(b), pt(b + 0.06, width * 0.78), pt(t + 0.07, width), col);
+        quad(pt(t), pt(b), pt(b + 0.07, width * 0.86), pt(t + (detail?.099:.072), width), col);
         if (detail) quad(pt(t), pt(b), pt(b, sign * 0.007), pt(t, sign * 0.007), [0.22, 0.26, 0.06]);
       }
     }
@@ -79,7 +79,7 @@ export function plantPalms() {
        #include <begin_vertex>
        float dist=distance(cameraPosition,instanceMatrix[3].xyz);
        transformed.x+=.014*smoothstep(.64,1.,position.y)*sin(1.65*time+instanceMatrix[3].x+position.z*3.);
-       if(dist${near ? ">=" : "<"}14.) transformed=vec3(0.);
+       if(dist${near ? ">=" : "<"}5.5) transformed=vec3(0.);
       `,
         );
     };
@@ -95,7 +95,7 @@ export function plantPalms() {
       const m = new T.InstancedMesh(geo, mat, group.length);
       group.forEach(({ x, y, z, h, a }, i) => {
         obj.position.set(x, y, z);
-        obj.scale.setScalar(h);
+        obj.scale.set(h*(1+.147*Math.sin(x*31)),h,h*(1+.16*Math.cos(z*18)));
         obj.rotation.y = a;
         obj.updateMatrix();
         m.setMatrixAt(i, obj.matrix);
@@ -103,7 +103,7 @@ export function plantPalms() {
       m.castShadow = !near;
       m.receiveShadow = true;
       scene.add(m);
-      stream(m, near ? 14 : 58, "Palms", near);
+      stream(m, near ? 9 : 36, "Palms", near);
     }
   }
   sites.length = 0;

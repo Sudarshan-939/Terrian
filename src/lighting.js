@@ -1,3 +1,6 @@
+import {grade} from './grade.js'
+import {updateWeather} from "./weather.js";
+import {climate,skySample} from './photo.js';
 import * as T from "three";
 import { scene, renderer, sun, uniforms, lights } from "./terrain.js";
 import { mats } from "./materials.js";
@@ -6,28 +9,32 @@ const hemi = scene.children.find((m) => m.isHemisphereLight);
 const sky = new T.Mesh(
   new T.SphereGeometry(1650, 48, 32),
   new T.ShaderMaterial({
-    uniforms,
+    uniforms:{...uniforms,...climate},
     side: T.BackSide,
     depthWrite: false,
     vertexShader: `varying vec3 dir; void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec3 dir;uniform float dark;
+    fragmentShader: skySample+`varying vec3 dir;uniform float dark, rain, mist, time;
  float hash(vec2 p){return fract(sin(dot(p,vec2(21.17,174.31)))*7543.82);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
  vec3 d=normalize(dir);float t=max(d.y,0.);vec2 uv=d.xz/(t+.08)*2.;
  float n=.54*noise(uv)+.27*noise(uv*2.2)+.13*noise(uv*5.)+.06*noise(uv*13.);
- float sun=max(0.,dot(d,normalize(vec3(-.72,.52,-.48))));
+ float sun=max(0.,dot(d,normalize(vec3(-.72,.275,-.48))));
  vec3 day=mix(vec3(.83,.87,.89),vec3(.095,.326,.59),pow(t,.52));
  day=mix(day,vec3(1.,.955,.865),smoothstep(.47,.78,n)*smoothstep(.01,.23,t)*.88);
  day+=vec3(1.,.74,.48)*(.4*pow(sun,10.)+2.*pow(sun,320.)+5.*pow(sun,3600.));
- vec3 night=mix(vec3(.036,.057,.113),vec3(.002,.004,.017),pow(t,.38));
+ vec3 photo=evening(normalize(d+vec3(.012*sin(time*.06)*t,-.22*t/(t+.09),0.)));
+ day=mix(day,photo*.7,.83)+vec3(2.,1.5,.82)*pow(sun,2100.);
+ day=mix(day,vec3(.25,.299,.34)*(1.-.5*t+.28*n),max(.85*rain,.5*mist));
+ vec3 night=mix(vec3(.075,.048,.051),vec3(.002,.004,.017),pow(t,.38));
  night+=.55*step(.998,hash(floor(d.xz*550.)))*t+vec3(.65,.8,1.)*(pow(sun,6000.)+.09*pow(sun,80.));
  gl_FragColor=vec4(mix(day,night,dark),1.);
+ #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`,
   }),
 );
-sky.renderOrder = -5;
+sky.renderOrder = -5; sky.layers.enable(5);
 let target = 0;
 const toggle = document.querySelector("#night");
 toggle.onclick = () => {
@@ -47,7 +54,7 @@ export function setupLighting() {
   scene.environment = generator.fromScene(dome, 0, 1, 2100).texture;
   generator.dispose();
   scene.add(sky);
-  sun.position.set(-225, 165, -150);
+  sun.position.set(-225, 86, -150);
   const positions = [],
     types = [];
   for (const [x, y, z, k] of lights) {
@@ -98,14 +105,17 @@ export function setupLighting() {
   scene.add(floor);
 }
 export function lighting(camera, dt) {
+  updateWeather(camera,dt);
   sky.position.copy(camera.position);
   const d = (uniforms.dark.value = T.MathUtils.damp(uniforms.dark.value, target, 5, dt));
-  sun.intensity = 3.65 - d * 3.44;
-  hemi.intensity = 1.62 - d * 1.31;
+  const storm=Math.max(climate.mist.value*.52,climate.rain.value);
+  sun.intensity = (grade.sun*(1-d)+.15*d)*(1-storm*.83);
+  hemi.intensity = grade.fill*(1-d)+.19*d + .2*storm;
   sun.color.set(0xffe5bf).lerp(night, d);
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = grade.exposure*(1-d)*(1-.36*T.MathUtils.smoothstep(camera.position.y,4,24)+.42*T.MathUtils.smoothstep(camera.position.y,45,165))
+    *(1-.11*climate.mist.value-.06*climate.rain.value)+grade.night*d;
   // At map scale keep the entire coastline legible from above the haze layer.
-  scene.fog.density = uniforms.fog.value = 0.0043 / (1 + Math.pow(camera.position.y / 128, 1.8));
+  scene.fog.density = uniforms.fog.value = (grade.haze + storm*.026) / (1 + Math.pow(Math.max(0,camera.position.y) / 128, 1.8));
   scene.fog.color.copy(day).lerp(night, d);
   uniforms.haze.value.copy(scene.fog.color);
   for (const m of Object.values(mats)) if (m.isMeshStandardMaterial) m.envMapIntensity = 0.29 - 0.26 * d;

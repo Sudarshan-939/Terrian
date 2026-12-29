@@ -75,6 +75,10 @@ export function drive(dt, keys, camera, traffic) {
       c = Math.cos(a);
     const q = { ...p, x: p.x + s * step, z: p.z + c * step, s, c };
     if (!deck(q) || !free(q, traffic)) {
+      if(Math.abs(player.v)>.55){
+        const end=Math.sign(step)*p.l;
+        player.impact={x:p.x+p.s*end,y:p.y+.028,z:p.z+p.c*end};
+      }
       player.v = 0;
       break;
     }

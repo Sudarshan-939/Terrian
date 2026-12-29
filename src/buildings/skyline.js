@@ -30,7 +30,9 @@ const forms = [
 ];
 let serial = 0;
 export function skyline(p, b, h, u, w, v, wall, glass, accent) {
-  const index = (serial++ * 17) % forms.length;
+  const ordinal=serial++ * 17
+  const district=p.di===0?[0,3,5,6,9,12,13,18,22,23]:p.di===4?[2,14,19,24,8]:p.di===3||p.di===17?[0,1,4,15,16,17,22]:null
+  const index = district?district[ordinal%district.length]:ordinal%forms.length;
   const [name, shape, taper, steps, twist, skin, top] = forms[index];
   const seed = p.variant,
     noise = (i) => hash(i + seed * 37.1);
@@ -57,6 +59,10 @@ export function skyline(p, b, h, u, w, v, wall, glass, accent) {
       count = side < 0 && index === 12 ? Math.floor(0.78 * n) : n;
     const W = side ? width * 0.38 : width,
       D = side ? depth * 0.81 : depth;
+    // Opaque service cores and inset loggias interrupt the glazed ribbon.
+    const balconySide=noise(19)<.5?1:-1
+    const masonry=noise(52)>.46 && shape==="box" && !twist
+    const stone=noise(53)>.5?0xb79e7e:0xbeb8aa
     let sw, sd;
     for (let i = 0; i < count; i++) {
       const t = i / n,
@@ -80,7 +86,41 @@ export function skyline(p, b, h, u, w, v, wall, glass, accent) {
         shape,
         angle,
       );
+      if(masonry){
+        const k=balconySide
+        b(stone,cx-sw*k*.354,y,0,sw*.235,rise+.003,sd+.088,"stone")
+        if(i<8){
+          for(const j of [-1,1]){
+            b(steel,cx+sw*k*.17,y+.016,j*(sd*.5+.066),sw*.55,.031,.145,"steel")
+            b(0x899894,cx+sw*k*.17,y+.04,j*(sd*.5+.128),sw*.55,.078,.011,"glass")
+            b(steel,cx+sw*k*.17,y+.115,j*(sd*.5+.128),sw*.56,.01,.018,"steel")
+          }
+          b(stone,cx+k*sw*.434,y,0,.034,rise,sd+.246,"stone")
+        }
+      }
+      if(shape==="round" && i<6){
+        const az=noise(25)*6.28
+        for(let j=0;j<9;j++){
+          const phi=az+j*.214
+          b(stone,cx+.492*sw*Math.sin(phi),y,.492*sd*Math.cos(phi),.034,rise,.127,"steel","box",phi)
+        }
+      }
       if (balcony) b(0x84a8ad, cx, y + 0.022, 0, sw + 0.094, 0.056, sd + 0.094, "glass", shape, angle);
+      // Rail caps, fluted piers and shaded lintels retain a continuous
+      // rhythm as the terraces step back. Thin members use detail batches.
+      if (balcony) {
+        b(steel,cx,y+.079,0,sw+.102,.008,sd+.102,"steel",shape,angle)
+        if(shape==="box" && !twist)
+          for(const x of [-.46,0,.46]) b(steel,cx+x*sw,y,0,.009,.081,sd+.108,"steel")
+      }
+      if (skin === "ribs" || skin === "concrete") {
+        const patina = noise(8)>.5?0xb29a73:0x829a9d
+        for(const k of [-1,1]){
+          b(patina,cx+k*sw*.453,y,0,.014,rise,sd+.057,"steel")
+          b(steel,cx,y,sd*k*.328,sw+.042,rise,.023,"steel")
+        }
+        if(i%4===0)b(trim,cx,y+.012,0,sw+.089,.018,sd+.093,"stone",shape)
+      }
       if (skin === "garden" && i % 3 === 1)
         for (let j = -1; j <= 1; j++)
           b(0x588447, cx + j * sw * 0.31, y + 0.009, sd * 0.5 + 0.04, 0.14, 0.13, 0.102, "plain", "leaf");
@@ -120,6 +160,13 @@ export function skyline(p, b, h, u, w, v, wall, glass, accent) {
           "leaf",
         );
       }
+    if(top==="fin"){
+      for(let j=0;j<3;j++){
+        const w=.82-.17*j
+        b(j===1?steel:trim,cx,y+j*crown*.21,0,sw*w,crown*.21,sd*w,"stone",shape)
+        b(0xc1a971,cx,y+(j+1)*crown*.21,0,sw*w+.018,.014,sd*w+.018,"steel",shape)
+      }
+    }
     if (top === "mast") b(steel, cx, y, 0, 0.037, crown * 2.7, 0.037, "steel", "round");
     if (top === "fin" || top === "blade")
       for (let j = -1; j <= 1; j++)

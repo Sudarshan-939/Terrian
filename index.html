@@ -334,6 +334,9 @@
           display: none;
         }
       }
+      @media(max-width:1140px){nav{top:82px} #places{top:134px}}
+      @media(max-width:620px){nav{gap:0} nav button{font-size:10px;padding:7px 4px}nav i{display:none}}
+      @media(max-width:420px){nav{width:95%;overflow-x:auto;justify-content:flex-start}}
     </style>
   </head>
   <body>
@@ -370,6 +373,7 @@
       <button class="active" id="drone">Drone</button><button id="human">Walk</button
       ><button id="drive" title="F • Free drive">Drive</button><i></i><button id="top">Top view</button
       ><button id="angle">Overview</button><button id="night" title="N • Change lighting">☾ Night</button>
+      <button id="weather" title="R • Clear, mist, rain">Clear</button><button id="sound" aria-pressed="false" aria-label="Ambient sound" title="M • Ambient sound">◖))</button>
     </nav>
     <div id="info" class="panel">Initializing</div>
     <section id="atlas" class="panel">

@@ -113,3 +113,50 @@ for (const mode of ["controlled", "priority", "bridge"]) {
   assert.equal(sim.metrics.redViolations, 0);
   console.log("Signal-controlled changes of road", departures);
 }
+
+// A full departure lane must not become permission to enter after 1.8s.
+{
+  const approach = road(false);
+  const leader = vehicle(approach, 4.23);
+  const sim = simulation([leader]);
+  const line = 5 - approach.controls[0].margin - leader.l;
+  sim.obstacle({x:.73,y:.027,z:-.1125,l:.197,w:.095,s:1,c:0});
+  for(let tick=0;tick<66;tick++) {
+    sim.update(1/30);
+    assert.ok(leader.d<=line+1e-7, "entered a blocked junction");
+    assert.equal(sim.collisions(),0);
+  }
+  sim.obstacle(null);
+  for(let tick=0;tick<90;tick++) sim.update(1/30);
+  assert.ok(leader.d>line,"failed to resume after exit cleared");
+  console.log("Blocked exit held and released");
+}
+
+// Backing requests can outlive the lane distance remaining at a road origin.
+for(const d of [0,.0005,.003]) {
+  const car=vehicle(road(false,false),d)
+  const sim=simulation([car])
+  car.reverse=.42
+  for(let i=0;i<40;i++){
+    sim.update(1/30)
+    assert.ok(car.d>=0,'reversed beyond the lane origin')
+    assert.equal(sim.collisions(),0)
+  }
+  assert.ok(car.d>.3 && !car.reverse,'stuck reversing at lane origin')
+}
+console.log('Three lane-origin reversal cases resumed')
+// On a single narrow dead end the direct turnaround is blocked at the
+// landing point. Keep the obstacle fixed until the other side is clear.
+{
+  const r=road(false,false)
+  const car=vehicle(r,9.89)
+  const sim=simulation([car])
+  const barrier={x:4.89,z:.1125,y:car.p.y,c:0,s:-1,l:.12,w:.085}
+  sim.obstacle(barrier)
+  for(let tick=0;tick<210;tick++){
+    sim.update(1/30)
+    assert.equal(sim.collisions(),0)
+  }
+  console.log('Return lane obstruction',sim.metrics.staggered,car.side,car.d)
+  assert.ok(car.side===-1 && car.d>1 && sim.metrics.staggered===1)
+}

@@ -89,7 +89,7 @@ export function intersects(p, q, pad = 0) {
 // One linked list per square unit. Reinsert immediately after each accepted move.
 // Every new position must clear both cars that have moved and cars still waiting.
 const key = (p) => (Math.floor(p.x) + 320) * 400 + Math.floor(p.z) + 200;
-export function simulation(cars, walkers = []) {
+export function simulation(cars, walkers = [], audit = null) {
   const grid = new Int32Array(640 * 400),
     agents = [];
   let time = 0,
@@ -104,6 +104,7 @@ export function simulation(cars, walkers = []) {
     redViolations: 0,
     turns: 0,
     turnarounds: 0,
+    staggered: 0,
     detours: 0,
     maxStep: 0,
     distance: 0,
@@ -127,6 +128,7 @@ export function simulation(cars, walkers = []) {
   const reservations = new Map();
   function claim(a, t, path) {
     t.path = path;
+    t.first = 0;
     for (const q of path) {
       const id = key(q);
       if (!reservations.has(id)) reservations.set(id, new Set());
@@ -134,8 +136,12 @@ export function simulation(cars, walkers = []) {
       reservations.get(id).add(q);
     }
   }
-  function release(t) {
-    for (const q of t.path) {
+  // Only reserve the untraversed arc plus a short guard behind the car.
+  // The live vehicle remains in the collision grid. Any reverse step
+  // must still pass conflict(), even if the old approach is now occupied.
+  function release(t, end = t.path.length) {
+    while(t.first < end){
+      const q=t.path[t.first++];
       const id = key(q),
         bucket = reservations.get(id);
       bucket.delete(q);
@@ -253,12 +259,16 @@ export function simulation(cars, walkers = []) {
       detour,
       exit,
     };
+    // A rejected detour must leave the previously checked straight move intact.
+    const probe = a.turnProbe ??= { l: a.l, w: a.w };
     const path = [],
-      steps = Math.max(10, Math.ceil(t.len / 0.065));
+      // Include tight heading changes near the ends of the cubic. Missing
+      // them could trap a car mid-turn in an otherwise reserved path.
+      steps = Math.max(20, Math.ceil(t.len / 0.032));
     for (let n = 0; n <= steps; n++) {
-      sample(t, n / steps, a.candidate);
-      if (conflict(a, a.candidate, n === 0 ? 0 : 0.006)) return false;
-      path.push({ ...a.candidate });
+      sample(t, n / steps, probe);
+      if (conflict(a, probe, n === 0 ? 0 : 0.006)) return false;
+      path.push({ ...probe });
     }
     claim(a, t, path);
     a.turn = t;
@@ -270,7 +280,7 @@ export function simulation(cars, walkers = []) {
     let u = Math.max(0, Math.min(1, t.u + ((t.back ? -1 : 1) * a.v * step) / t.len));
     const q = a.candidate;
     sample(t, u, q);
-    if (conflict(a, q, t.back || t.backing ? 0 : 0.004)) {
+    if (conflict(a, q, t.back || t.backing || t.tight || a.wait > .4 ? 0 : .004)) {
       if (t.u === 0) {
         release(t);
         a.turn = null;
@@ -290,6 +300,10 @@ export function simulation(cars, walkers = []) {
     }
     commit(a, q, Math.abs(u - t.u) * t.len);
     t.u = u;
+    if(!t.back && !obstacle && u<1){
+      const clear=Math.floor((u-.08/t.len)*(t.path.length-1))
+      if(clear>t.first)release(t,clear)
+    }
     if (u === 1) {
       release(t);
       a.r = t.r;
@@ -371,6 +385,10 @@ export function simulation(cars, walkers = []) {
           ? phaseAt(control, time)
           : 2;
     const stop = signal !== 2;
+    // A signal queue is expected to wait. Start the jam timer on green.
+    if (stop && !lock && limit < .9) a.idle = 0;
+    // Clear an exhausted reverse request even at a road's origin.
+    if (a.reverse && d <= .002) a.reverse = 0;
     // Queue movement survives a light change even if the local timer resets.
     // Re-evaluate a swept reverse or alternate exit on successive free phases.
     if (a.idle >= 90 && (a.index + metrics.ticks) % 9 === 0 && (!stop || limit > 0.55 || lock)) {
@@ -414,6 +432,7 @@ export function simulation(cars, walkers = []) {
     }
     a.braking = desired < a.speed - 0.05 || (stop && limit < 0.25);
     if (ds < 1e-7 && !a.reverse) {
+      audit?.(a,stop ? (lock ? "yield" : "signal") : "leader",control,limit);
       a.v = 0;
       if (!stop) {
         a.wait += step;
@@ -427,6 +446,17 @@ export function simulation(cars, walkers = []) {
     // Endpoints and sustained queues use real turning manoeuvres, never a positional reset.
     if (d + ds >= r.len - Math.min(0.24, r.w * 0.23)) {
       if (steer(a, null, -side)) return;
+      // At a dead end, two cars that meet nose-to-nose can keep
+      // requesting the same blocked U-turn after each reverse. Test
+      // staggered landing positions on the return lane while stopped.
+      if (!a.walk && !a.reverse && a.wait>.5 && (metrics.ticks+a.index)%6===0){
+        for(const gap of [.24,.48,.72]){
+          if (steer(a,null,-side,true,true,gap)){
+            metrics.staggered++;
+            return;
+          }
+        }
+      }
       a.wait += step;
       a.v = 0;
       a.braking = true;
@@ -442,14 +472,30 @@ export function simulation(cars, walkers = []) {
     }
     // A short guard band covers between-frame motion at crossing angles.
     const blocker = conflict(a, q, a.wait > 1 ? 0.002 : 0.009);
+
     if (blocker || a.reverse > 0) {
       a.v = 0;
       a.wait += step;
       a.braking = true;
       metrics.blocked++;
+      // A pedestrian crossing a queued lane can otherwise re-arm the
+      // courtesy margin after every millimetre of progress. Latch the
+      // existing narrow-clearance mode until that crossing finishes.
+      // Each substep still checks the physical bodies and reservations.
+      if(!a.walk && a.idle>=360 && blocker?.walk && blocker.turn && !r.controls.length)
+        blocker.turn.tight=true;
+      audit?.(a,a.reverse ? "backing" : blocker?.turn ? "reserved" :
+        blocker?.walk ? "pedestrian" : blocker?.r===a.r ?
+        (blocker.side===side?"following":"opposing"):"cross",control,limit,blocker,true);
+      // A turn reserves its entire swept path. Yield to an actual moving
+      // reservation instead of backing into the queue behind us.
+      if (blocker?.turn && blocker.wait < .45 && a.wait < 2.2 && !a.reverse) return;
       // At merges and oblique crossings two agents can block one another.
       // One yields by backing out a short distance if the lane behind is clear.
-      if (a.wait > 1.6 && !a.reverse && steer(a, null, -side, true)) return;
+      if (a.wait > 1.2 && !a.reverse && (metrics.ticks+a.index)%5===0) {
+        if (controlledDetour(a)) return;
+        if (a.wait > 1.65 && steer(a, null, -side, true)) return;
+      }
       if (
         blocker &&
         (a.wait > 2 ||
@@ -458,7 +504,7 @@ export function simulation(cars, walkers = []) {
       )
         a.reverse = Math.max(0, Math.min(0.55, d - 0.002));
       if (a.reverse > 0 && d > 0.001) {
-        let amount = Math.min(a.reverse, 0.012);
+        let amount = Math.min(d, a.reverse, 0.012);
         pose(a, d - amount, q);
         while ((q.x - p.x) ** 2 + (q.z - p.z) ** 2 > 0.065 ** 2 && amount > 1e-6) {
           amount *= 0.5;
@@ -484,12 +530,25 @@ export function simulation(cars, walkers = []) {
     // Don't enter the box if the departure lane has no room for the whole car.
     if (!a.walk && control && ds > limit + 1e-7 && d + 2*(control.margin+l) < r.len) {
       const exitPose = pose(a, d + 2*(control.margin+l), a.exitPose ??= {l,w:a.w});
-      if (conflict(a,exitPose,.032)) {
+      // An occupied exit and a stationary cross-lane queue are distinct
+      // hazards. Avoid driving into the latter when the far lane is clear.
+      const centerPose = pose(a, d+control.margin+l, a.centerPose ??= {l,w:a.w});
+      const crossing = conflict(a,centerPose,.008);
+      const firstStep=pose(a,d+limit+.076,a.entryPose ??= {l,w:a.w})
+      if (conflict(a,firstStep,.006) || conflict(a,exitPose,.032) ||
+          (crossing && !crossing.walk && crossing.r !== r && crossing.v < .025 && crossing.wait > .5)) {
         if (controlledDetour(a)) return;
-        if(a.wait < 1.8){a.wait+=step; a.v=0; a.braking=true; return;}
+        audit?.(a,"exit",control,limit);
+        // Keep the stop line while the exit is occupied. A timeout used
+        // to authorize entry even with another car sitting in the box.
+        a.wait += step;
+        a.v = 0;
+        a.braking = true;
+        return;
       }
     }
     if (control && ds > limit + 1e-7) {
+      audit?.(a,"enter",control,limit);
       if (lock) {
         lock.owner = a;
         lock.until = a.travel + limit + 2 * (control.margin + l);

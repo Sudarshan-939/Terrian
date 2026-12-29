@@ -1,4 +1,6 @@
-import { grain, groundFinish } from "./surfaces.js";
+import {scans,climate} from './photo.js';
+import { waterMaterial, wetSurface } from "./water.js";
+import { groundFinish } from "./surfaces.js";
 import { stream, gridTiles, surfaceTile } from "./visibility.js";
 import { scale } from "./config.js";
 import * as THREE from "three";
@@ -285,6 +287,7 @@ garrison.runways = [];
 garrison.taxi = [];
 /* ================= HEIGHT FIELD ================= */
 const COUNT = (NX + 1) * (NZ + 1);
+const waterZones = new Uint8Array(COUNT * 4);
 const height = new Float32Array(COUNT),
   water = new Float32Array(COUNT),
   dune = new Float32Array(COUNT),
@@ -342,13 +345,39 @@ function buildHeights() {
         v = z / 266 + 0.5;
       const jx = x + fbm(x * 0.1, z * 0.1, 3) * 1.6,
         jz = z + fbm(x * 0.1 + 40, z * 0.1, 3) * 1.6;
-      let wd = Math.min(polyDist(jx, jz, coastW), -polyDist(x, z, harbourW));
+      const harbour = polyDist(x, z, harbourW);
+      let wd = Math.min(polyDist(jx, jz, coastW), -harbour);
+      let exposure = 1 - .84 * smooth(-5, 2, harbour), vx = 0, vz = 0;
       let pier = -1e9,
         port = -1e9;
       for (const p of piersW) pier = Math.max(pier, polyDist(x, z, p));
       wd = Math.max(wd, pier);
-      for (const r of riversW) wd = Math.min(wd, lineDist(x + fbm(x * 0.15, z * 0.15, 2), z, r.p) - r.w);
-      for (const l of lakesW) wd = Math.min(wd, -polyDist(x, z, l));
+      const rx = x + fbm(x * .15, z * .15, 2);
+      for (const {p, w} of riversW) {
+        for (let n = 1; n < p.length; n++) {
+          const d = segDist(rx, z, p[n-1], p[n]) - w;
+          if (d >= wd) continue;
+          wd = d;
+          if (d > 1) continue;
+          const dx = p[n][0] - p[n-1][0], dz = p[n][1] - p[n-1][1];
+          const speed = 1 / Math.hypot(dx, dz);
+          vx = dx * speed;
+          vz = dz * speed;
+          exposure = .13;
+        }
+      }
+      for (const l of lakesW) {
+        const d = -polyDist(x, z, l);
+        if (d >= wd) continue;
+        wd = d;
+        if (d <= 1) {
+          exposure = .08;
+          vx = vz = 0;
+        }
+      }
+      waterZones[4*k+1] = Math.round(255*exposure);
+      waterZones[4*k+2] = Math.round(128+127*vx);
+      waterZones[4*k+3] = Math.round(128+127*vz);
       for (const p of portsW) port = Math.max(port, polyDist(x, z, p));
       wd = Math.min(
         wd,
@@ -473,9 +502,12 @@ scene.fog = new THREE.FogExp2(HAZE, FOG);
 scene.add(new THREE.HemisphereLight("#cfe2ff", "#5b5238", 1.7));
 export const lights = [];
 const sun = new THREE.DirectionalLight("#fff0d6", 3.1);
-sun.position.set(-220, 240, -70);
+sun.position.set(-225, 86, -150);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+// Bound shadow work to the startup drawing size. Avoid reallocating during camera flights.
+const shadowSize = Math.min(renderer.capabilities.maxTextureSize, 2048,
+  THREE.MathUtils.ceilPowerOfTwo(Math.max(1024, renderer.domElement.width * 1.8)));
+sun.shadow.mapSize.set(shadowSize, shadowSize);
 Object.assign(sun.shadow.camera, { left: -285, right: 285, top: 285, bottom: -285, near: 50, far: 700 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.025;
@@ -553,9 +585,40 @@ export function landscape(lots) {
     p.baseY = floor;
   }
   footings.mesh(new THREE.MeshLambertMaterial({ color: 0x70654b, side: THREE.DoubleSide }));
-  verge.mesh(
-    new THREE.MeshStandardMaterial({ color: 0x879362, map: grain("grass").map, side: THREE.DoubleSide }),
-  );
+  // Use the same world-scale grass as the bordering terrain. Fade the
+  // colour toward the parcel wall where the light is occluded.
+  const turf=new THREE.MeshStandardMaterial({
+    map:scans.leafy_grass.map,side:THREE.DoubleSide,color:0x7b915e,roughness:.94
+  })
+  turf.onBeforeCompile=s=>{
+    s.vertexShader='varying float edgeShade;\n'+s.vertexShader.replace('#include <uv_vertex>',`
+      #include <uv_vertex>
+      edgeShade=.64+.36*uv.x;
+      vMapUv=vec2(position.x+${(MW/2).toFixed(3)},${(MH/2).toFixed(3)}-position.z)*5.333333;
+    `)
+    s.fragmentShader='varying float edgeShade;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      diffuseColor.rgb*=edgeShade*vec3(1.62,1.94,2.12);
+    `)
+  }
+  verge.mesh(turf);
+}
+let terrainMap
+// Sample the same pair of triangles as groundAt. Verifying the material
+// against world coordinates prevents an independent UV seam at the turf.
+export function vergeColor(x,z,gain,out){
+  const fx=clamp((x/MW+.5)*NX,0,NX-.001),fz=clamp((z/MH+.5)*NZ,0,NZ-.001)
+  const i=fx|0,j=fz|0,u=fx-i,v=fz-j
+  for(let c=0;c<3;c++){
+    const k=3*(j*(NX+1)+i)+c
+    const a=colors[k],b=colors[k+3],d=colors[k+3*(NX+1)],e=colors[k+3*(NX+2)]
+    out.push(gain*(u+v<=1?a+(b-a)*u+(d-a)*v:e+(b-e)*(1-v)+(d-e)*(1-u)))
+  }
+}
+export function vergeSurface(){
+  const m=groundFinish(terrainMap)
+  m.side=THREE.DoubleSide
+  return m
 }
 export function addTerrain() {
   // Reclaim the highway setbacks as planted embankments, after the interchange solver has run.
@@ -599,7 +662,8 @@ export function addTerrain() {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.repeat.set(MW / 3, MH / 3);
   map.anisotropy = 4;
-  gridTiles(scene, g, groundFinish(map), NX, NZ);
+  terrainMap=map
+  gridTiles(scene, g, wetSurface(groundFinish(map)), NX, NZ);
 }
 
 /* ================= WATER ================= */
@@ -609,7 +673,7 @@ const uniforms = {
   waterMix: { value: 0 },
   time: { value: 0 },
   dark: { value: 0 },
-  dist: { value: null },
+
   haze: { value: HAZE },
   fog: { value: FOG },
   shallow: { value: C("#2f9c9c") },
@@ -617,60 +681,9 @@ const uniforms = {
   deep: { value: C("#123456") },
 };
 function addWater() {
-  const data = new Uint8Array(COUNT);
-  for (let k = 0; k < COUNT; k++) data[k] = clamp((4 - water[k]) / 36, 0, 1) * 255;
-  const tex = new THREE.DataTexture(data, NX + 1, NZ + 1, THREE.RedFormat);
-  tex.magFilter = tex.minFilter = THREE.LinearFilter;
-  tex.unpackAlignment = 1;
-  tex.needsUpdate = true;
-  uniforms.dist.value = tex;
-  uniforms.ripples = { value: grain("water").map };
-  const f = (n) => n.toFixed(1);
-  const mat = new THREE.ShaderMaterial({
-    uniforms,
-    vertexShader: `
-      uniform float time; varying vec3 vP;
-      void main(){
-        vec4 p = modelMatrix * vec4(position,1.);
-        p.y += (sin(p.x*.9+time*1.3)+sin(p.z*1.2-time))*.012;
-        vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p;
-      }`,
-    fragmentShader: `
-      uniform sampler2D waterImage,ripples; uniform mat4 waterVP; uniform float waterMix;
- uniform float time, fog, dark; uniform sampler2D dist; uniform vec3 shallow, mid, deep, haze; varying vec3 vP;
-      float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-      float noise(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-        return mix(mix(hash(i),hash(i+vec2(1,0)),f.x), mix(hash(i+vec2(0,1)),hash(i+1.),f.x), f.y); }
-      void main(){
-        vec2 uv = (vP.xz/vec2(${f(MW)},${f(MH)})+.5)*vec2(${f(NX)}/${f(NX + 1)},${f(NZ)}/${f(NZ + 1)})+vec2(.5/${f(NX + 1)},.5/${f(NZ + 1)});
-        float d = texture2D(dist,uv).r*36.-4.;
-        d+=length(max(abs(vP.xz)-vec2(288.,181.),vec2(0.)));
-        if(d < -.5) discard;
-        vec3 col = mix(shallow, mid, smoothstep(0.,7.,d));
-        col = mix(col, deep, smoothstep(6.,30.,d));
-        vec2 q = vP.xz;
-        float a = noise(q*.5+vec2(time*.35,time*.2)), b = noise(q*1.2-vec2(time*.4,-time*.25));
-        vec2 swell=texture2D(ripples,q*.64+time*.035).rg-.86;
-        vec3 n = normalize(vec3((a-.5)*.23+swell.x*.37, 1., (b-.5)*.23+swell.y*.28));
-        vec3 view = normalize(cameraPosition - vP);
-        float spec = pow(max(dot(reflect(-normalize(vec3(-220.,240.,-70.)),n),view),0.),60.);
-        col *= .9 + .2*noise(q*.06+time*.03);
-        col += spec*.25 + (a*b-.25)*.04;
-        if(waterMix>.5){
-          vec4 projected=waterVP*vec4(vP,1.);
-          vec2 coord=.5+.5*projected.xy/max(.001,projected.w)+n.xz*.085;
-          vec3 reflected=texture2D(waterImage,coord).rgb;
-          col=mix(col,reflected,(.23+.62*pow(1.-abs(view.y),2.))*smoothstep(0.,.08,min(min(coord.x,coord.y),min(1.-coord.x,1.-coord.y))));
-        }
-        float surf = smoothstep(.6,.95, sin(d*4.-time*2.+a*3.)*.5+.5) * (1.-smoothstep(.4,2.4,d));
-        float edge = 1.-smoothstep(0.,.6,d+(b-.5)*.5);
-        col = mix(col, vec3(.85,.92,.9), clamp(max(edge*.34, surf*.12),0.,1.));
-        float l = length(cameraPosition-vP)*fog;
-        col = mix(col, haze, 1.-exp(-l*l));
-        gl_FragColor = vec4(mix(col,col*vec3(.045,.07,.15),dark),1.);
-        #include <colorspace_fragment>
-      }`,
-  });
+  for (let k = 0; k < COUNT; k++)
+    waterZones[4*k] = Math.round(255*clamp((.5-height[k])/4,0,1));
+  const mat = waterMaterial(uniforms,waterZones,NX+1,NZ+1,MW,MH);
   const ocean = new THREE.LOD();
   ocean.name = "Tidal water";
   ocean.autoUpdate = false;
@@ -679,7 +692,8 @@ function addWater() {
     [192, 108, 8],
     [64, 36, 35],
   ]) {
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(MW * 5, MH * 5, w, h).rotateX(-Math.PI / 2), mat);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2, w, h).rotateX(-Math.PI / 2), mat);
+    mesh.frustumCulled = false;
     mesh.renderOrder = 5;
     mesh.visible = d === 0;
     ocean.addLevel(mesh, d);
@@ -772,52 +786,48 @@ const roadMat = (tex) =>
     polygonOffsetUnits: -4,
   });
 // Sample a continuous surface across the joins between road ribbons.
-const asphalt = (() => {
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 512;
-  const ctx = canvas.getContext("2d"),
-    data = ctx.createImageData(512, 512);
-  let seed = 233;
-  for (let j = 0; j < data.data.length; j += 4) {
-    seed = (seed * 16807) % 2147483647;
-    const grain = 204 + (seed % 90) - 45 + Math.sin(j * 0.0013) * 3;
-    data.data.set([grain, grain, grain, 255], j);
-  }
-  ctx.putImageData(data, 0, 0);
-  for (let i = 0; i < 22; i++) {
-    ctx.strokeStyle = "#372b282c";
-    ctx.beginPath();
-    let x = i * 23,
-      y = (i * 31) % 512;
-    ctx.moveTo(x, y);
-    for (let k = 0; k < 13; k++) {
-      seed = (seed * 16807) % 2147483647;
-      x += (seed % 9) - 4;
-      y += seed % 6;
-      ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
-})();
-const roadFinish = (color, rank) => {
-  const m = new THREE.MeshStandardMaterial({
-    ...grain("asphalt"),
-    color,
-    map: asphalt,
-    side: THREE.DoubleSide,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -4 * (rank + 1),
+const roadFinish = (color,rank)=>{
+  const m=new THREE.MeshStandardMaterial({
+    ...scans.asphalt_02, color, normalScale:new THREE.Vector2(.52,.52),
+    side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:-1,
+    polygonOffsetUnits:-4*(rank+1)
   });
-  m.onBeforeCompile = (s) =>
-    (s.vertexShader = s.vertexShader.replace(
-      "#include <uv_vertex>",
-      "#include <uv_vertex>\n vMapUv=position.xz*.66; vNormalMapUv=vMapUv*1.5; vRoughnessMapUv=vNormalMapUv;",
-    ));
+  m.userData.asphalt=true;
+  m.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,climate);
+    s.vertexShader="varying vec3 roadPoint;\n"+s.vertexShader.replace("#include <uv_vertex>",`
+      #include <uv_vertex>
+      roadPoint=(modelMatrix*vec4(position,1.)).xyz;
+      vMapUv=mat2(.866,.5,-.5,.866)*roadPoint.xz*4.1;
+      vNormalMapUv=vMapUv; vRoughnessMapUv=vMapUv;`);
+    s.fragmentShader=`
+      varying vec3 roadPoint;
+      uniform float rain,deckHeight,clock;
+      uniform sampler2D reflection;
+      uniform mat4 planeVP;
+      `+s.fragmentShader.replace("#include <map_fragment>",`
+      #include <map_fragment>
+      float aggregate=texture2D(roughnessMap,vMapUv*.137).g;
+      float patchiness=smoothstep(.38,.73,aggregate);
+      diffuseColor.rgb=mix(diffuseColor.rgb,diffuse*texture2D(map,vMapUv.yx*.65).rgb,.48*patchiness);
+      float pools=smoothstep(.535,.86,aggregate+.1*sin(dot(roadPoint.xz,vec2(6.4,4.2))));
+      float wet=rain*(.27+.73*pools);
+      diffuseColor.rgb*=vec3(9.4,8.25,7.8)*(.78+.42*aggregate)*(1.-.54*wet);
+      `).replace("#include <roughnessmap_fragment>",`
+      #include <roughnessmap_fragment>
+      roughnessFactor=mix(clamp(roughnessFactor,.57,.88),.105,wet);
+      `).replace("#include <opaque_fragment>",`
+      if(wet>.01 && abs(roadPoint.y-deckHeight)<.155){
+        vec4 projected=planeVP*vec4(roadPoint,1.);
+        vec2 q=projected.xy/max(.001,projected.w)*.5+.5;
+        vec2 wobble=texture2D(normalMap,vMapUv+.025*clock).xy-.5;
+        float edge=min(min(q.x,1.-q.x),min(q.y,1.-q.y));
+        float f=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+        float weight=wet*(.082+.43*f)*smoothstep(0.,.04,edge)*(1.-smoothstep(.04,.155,abs(roadPoint.y-deckHeight)));
+        outgoingLight=mix(outgoingLight,texture2D(reflection,q+wobble*vec2(.024,.11)).rgb,weight);
+      }
+      #include <opaque_fragment>`);
+  };
   return m;
 };
 const WH = "#e8e8e2",
@@ -1369,8 +1379,9 @@ function emit(r) {
     });
   };
   const strip = (batch, a, b, dy, v0, v1) => {
-    for (let k = 0; k < 2; k++)
-      batch.quad(raise(a[k], dy), raise(b[k], dy), raise(a[k + 1], dy), raise(b[k + 1], dy), v0, v1);
+    // World-space asphalt and the markings share the same two outer
+    // edges. Their centre samples are collinear and carry no extra data.
+    batch.quad(raise(a[0],dy),raise(b[0],dy),raise(a[2],dy),raise(b[2],dy),v0,v1);
   };
   const merged = (p, pad) =>
     allRoads.near(
@@ -1517,6 +1528,7 @@ function addRoads(prepareRail) {
   }
   for (const k in marks) {
     const mat = roadMat(roadTexture("rgba(0,0,0,0)", lines[k]));
+    mat.userData.lanePaint=true;
     mat.alphaTest = 0.25;
     mat.polygonOffsetUnits = -32;
     marks[k].mesh(mat);
