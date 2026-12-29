@@ -30,6 +30,8 @@ At street level, the renderer adds facade reveals, shading fins, roof fixtures, 
 
 Roadside utility corridors use spun cement (RCC) poles: a tapered shaft with mould seams on a concrete plinth, galvanised clamp bands and twin crossarms, brown porcelain pin insulators, a spool rack, climbing steps, copper grounding, transformer cans on some poles, and sagging catenary conductors.
 
+Street lighting follows the supplied lamp catalogue: seven cast-iron fittings on a moulded post with base flange and collar. Twin heritage lanterns line the expressways and long avenues, a five-head candelabra stands on medians, interchanges and roundabouts, and the remaining streets rotate through the classic hexagonal gas lantern and the garden disc-hat, saucer, glass-cone and ring-stack fittings. Heritage lanterns glow amber through gas glass; the garden fittings are frosted white. Each lamp casts its own pool of light.
+
 Nearby trees use tapered branches, wind and leaf clusters. Vehicles have profiled bodies, reflective glass, rotating wheel details and brake lights. Pedestrian stride, arm swing and foot placement follow movement speed. Distant objects use simpler geometry.
 
 Wood, stone, brick and ribbed cladding have procedural normal and roughness maps. Close views use soft directional shadows, wind-driven palm fronds, clear-coated car bodies and higher resolution face and garment geometry. When WebGL2 floating point targets are supported the renderer adds screen-space ambient occlusion, camera motion blur, bloom, integrated height fog and ACES tone mapping. A separate low-resolution mirrored camera updates at intervals near water. The high-altitude overview uses direct rendering.
