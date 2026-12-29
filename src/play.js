@@ -94,7 +94,7 @@ export function follow(camera,keys,dt){
   const s=Math.sin(yaw),c=Math.cos(yaw)
   const side=(1-carBlend)*shoulder
   const dist=T.MathUtils.lerp(length,.60+.09*Math.abs(player.v),carBlend)
-  anchor.set(p.x,p.y+.118-.035*hero.crouch+.04*carBlend,p.z)
+  anchor.set(p.x,p.y+.118-.035*hero.crouch+.04*carBlend+(player.active?player.collision.strength*.5:0),p.z)
   end.set(p.x+side*c+s*dist*Math.cos(pitch),anchor.y+Math.sin(pitch)*dist,p.z-side*s+c*dist*Math.cos(pitch))
   const safe=clearFraction(anchor,end,.016,obstacle)
   arm=Math.min(safe*dist,arm+dt*.84)

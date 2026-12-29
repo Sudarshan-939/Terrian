@@ -8,6 +8,7 @@
 import * as T from "three";
 import { scene } from "../terrain.js";
 import { stream } from "../visibility.js";
+import { solids, developer } from "../locomotion.js";
 
 const S = 0.1; // world units per reference metre
 const ABOVE = 12.6,
@@ -306,6 +307,7 @@ function worldPoint(p, lx, ly, lz) {
 
 export function utilityPole(x, y, z, a, seed = 0) {
   pole.makeRotationY(a).setPosition(x, y, z).multiply(scale);
+  if(!developer)solids.insert(x,y+ABOVE*S*.5,z,.084,ABOVE*S,.084,a);
 
   place("plinth", 0, 0, 0);
   place("shaft", 0, 0, 0);

@@ -30,7 +30,25 @@ export function spatialIndex(){
       }
     return false
   }
-  return {insert,blocked}
+  // Oriented vehicle rectangle against static props, with vertical clearance.
+  function blockedVehicle(p,height=.13){
+    const {x,y,z,c,s,w,l}=p;
+    const ax=Math.abs(c*w)+Math.abs(s*l),az=Math.abs(s*w)+Math.abs(c*l);
+    for(let i=Math.floor(x-ax);i<=x+ax;i++)
+      for(let j=Math.floor(z-az);j<=z+az;j++){
+        for(const box of cells.get(i*1024+j)||[]){
+          if(box.high<=y+.014||box.low>=y+height)continue;
+          const dx=box.x-x,dz=box.z-z,cos=Math.abs(c*box.c+s*box.s),sin=Math.abs(s*box.c-c*box.s);
+          if(Math.abs(dx*c-dz*s)>=w+box.w*cos+box.d*sin)continue;
+          if(Math.abs(dx*s+dz*c)>=l+box.w*sin+box.d*cos)continue;
+          if(Math.abs(dx*box.c-dz*box.s)>=box.w+w*cos+l*sin)continue;
+          if(Math.abs(dx*box.s+dz*box.c)>=box.d+w*sin+l*cos)continue;
+          return true;
+        }
+      }
+    return false;
+  }
+  return {insert,blocked,blockedVehicle}
 }
 
 // Sample at most a sphere radius apart. Inflate by the half-step to cover

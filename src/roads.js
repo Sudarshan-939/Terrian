@@ -1,7 +1,8 @@
 import {hero,developer} from './locomotion.js'
 import {promenade} from './world/promenade.js'
 import {joinWalks,walkHeight} from "./sidewalk.js"
-import { player } from "./drive.js";
+import { player, playerRoad } from "./drive.js";
+import { vehicleDeckHeight } from "./world/roadDeck.js";
 import { scale } from "./config.js";
 import { trafficSystem } from "./world/mobility.js";
 import { palmAt, plantPalms } from "./world/palm.js";
@@ -387,6 +388,7 @@ export function footHeight(x, z, expected) {
   });
   return surface;
 }
+export const vehicleHeight=(x,z,y,road=null)=>vehicleDeckHeight(allRoads,x,z,y,road);
 export function motion(camera, time, dt) {
   const cam = camera.position;
   camera.getWorldDirection(heading);
@@ -433,7 +435,9 @@ export function motion(camera, time, dt) {
     const tint = paint[Math.floor(seed * paint.length)];
     const distance = (x - cam.x) ** 2 + (z - cam.z) ** 2 + (y - cam.y) ** 2;
     if (walk && (wAt(x, z) < 1.2 || y - groundAt(x, z) > 0.25)) return;
-    drawAgent(agent, x, walk || distance < 64 ? Math.max(y,footHeight(x,z,y)) : y, z, a, c, s, distance, tint, alpha, footHeight);
+    const support=walk?footHeight:(X,Z,Y)=>vehicleHeight(X,Z,Y,agent.r);
+    const drawY=walk?Math.max(y,footHeight(x,z,y)):distance<64?vehicleHeight(x,z,y,agent.r):y;
+    drawAgent(agent,x,drawY,z,a,c,s,distance,tint,alpha,support);
   }
   if(!developer&&!player.active){
     const p=hero.p;
@@ -444,7 +448,8 @@ export function motion(camera, time, dt) {
   if (cam.y < 18) for (const agent of walkers) animate(agent, true);
   if (player.active) {
     const p = player.p;
-    drawAgent(player, p.x, Math.max(p.y,footHeight(p.x,p.z,p.y)), p.z, Math.atan2(p.s, p.c), p.c, p.s, 0, 0xa52920, 1, footHeight);
+    const road=playerRoad();
+    drawAgent(player,p.x,vehicleHeight(p.x,p.z,p.y,road),p.z,Math.atan2(p.s,p.c),p.c,p.s,0,0xa52920,1,(X,Z,Y)=>vehicleHeight(X,Z,Y,road));
   }
   endModels();
 }

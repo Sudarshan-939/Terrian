@@ -4,6 +4,8 @@ import { groundFinish } from "./surfaces.js";
 import { stream, gridTiles, surfaceTile } from "./visibility.js";
 import { scale } from "./config.js";
 import * as THREE from "three";
+import { separateRampDecks } from "./world/rampClearance.js";
+import { solids, developer } from "./locomotion.js";
 import {
   LAMP_KEYS,
   LAMP_SCALE,
@@ -1507,6 +1509,8 @@ function addRoads(prepareRail) {
     list.push(r);
   }
   allRoads = solved;
+  // Fort Calder / Jade Bus Garage stack: avoid sub-vehicle gaps between ramps.
+  separateRampDecks(list,solved,{x:70.5954,z:-40.3354,radius:13});
   roads.push(...list);
   list.forEach(emit);
   if (STAGE >= 4) list.forEach(placePillars);
@@ -1811,6 +1815,7 @@ function addPoles() {
   const spots = LAMP_KEYS.map(() => []);
   const put = (type, x, y, z, dx = 1, dz = 0) => {
     lights.push([x, y, z, type]);
+    if(!developer)solids.insert(x,y+.12,z,.045,.24,.045);
     spots[type - 1].push([x, y - 0.03, z, Math.atan2(-dz, dx)]);
   };
 
