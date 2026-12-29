@@ -9,7 +9,7 @@ try{
  await tab.setContent(html.replace(/<script[\s\S]*?<\/script>/g,''))
  await tab.evaluate(()=>{
   document.querySelector('#loading').remove()
-  for(const id of ['top','drone','angle'])document.getElementById(id).style.display='none'
+  for(const id of ['top','angle'])document.getElementById(id).style.display='none'
   document.querySelector('#info').textContent='60 FPS　100 KM/H'
  })
  for(const [width,height] of [[480,270],[375,667],[540,960],[800,450],[1920,1080]]){

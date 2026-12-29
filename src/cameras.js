@@ -1,4 +1,4 @@
-import {developer,place,turn,zoom,swap,follow,switchRide} from './play.js'
+import {developer,hero,place,turn,zoom,swap,follow,switchRide} from './play.js'
 import { player, enter, drive } from "./drive.js";
 import { traffic } from "./roads.js";
 import { scale } from "./config.js";
@@ -15,6 +15,7 @@ controls.maxPolarAngle = 1.5;
 controls.minDistance = 2;
 controls.maxDistance = 2400;
 export let human = !developer;
+export let droneView = false;
 export let flight;
 let
   yaw = 0,
@@ -91,7 +92,7 @@ function setMode(walk) {
     : "Drag Orbit   /   Scroll Zoom   /   WASD Pan   /   Q E Altitude   /   Shift Boost";
 }
 export function teleport(x, z) {
-  if(!developer){if(!player.active)place(x,z);return;}
+  if(!developer&&!droneView){if(!player.active)place(x,z);return;}
   if (player.active) setMode(false);
   const p = camera.position;
   if (human) {
@@ -107,7 +108,7 @@ export function teleport(x, z) {
   }
 }
 export function visitSite(x, z, r = 1, railY) {
-  if(!developer){teleport(x,z);return;}
+  if(!developer&&!droneView){teleport(x,z);return;}
   if (human || player.active) setMode(false);
   if (railY !== undefined) {
     const p = new V(x, railY + 0.21, z);
@@ -144,8 +145,11 @@ addEventListener("keydown", (e) => {
   if (e.target.tagName === "INPUT") return;
   keys.add(e.code);
   if (!e.repeat && e.code === "KeyF") document.querySelector("#drive").click();
-  if (!e.repeat && e.code === "KeyV" && developer) setMode(!human);
-  if(!developer && e.code==='KeyQ'&&!e.repeat)swap();
+  if (!e.repeat && e.code === "KeyV") {
+    if (developer) setMode(!human);
+    else setGameplayDrone(!droneView);
+  }
+  if(!developer && !droneView && e.code==='KeyQ'&&!e.repeat)swap();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => keys.clear());
@@ -167,30 +171,74 @@ addEventListener("resize", () => {
 camera.position.set(28, 23, 37);
 controls.target.set(5, 3, 2);
 controls.update();
+const walkHelp='WASD Move · Shift Sprint · Alt Walk · C Crouch · Space Jump · F Drive · Q Shoulder · V Drone · Click to look';
+const droneHelp='Drag Orbit · Scroll Zoom · WASD Pan · Q E Altitude · Shift Boost · V Walk';
+function syncGameplayMode(){
+  const mode=droneView?'drone':player.active?'drive':'human';
+  for(const id of ['drone','human','drive']){
+    const button=document.getElementById(id);
+    button.classList.toggle('active',id===mode);
+    button.setAttribute('aria-pressed',String(id===mode));
+  }
+  document.querySelector('footer').textContent=droneView?droneHelp:player.active
+    ?'W Accelerate · S Brake / Reverse · A D Steer · F Exit · V Drone (stop first)'
+    :walkHelp;
+}
+function setGameplayDrone(enabled){
+  if(developer || droneView===enabled)return true;
+  if(enabled){
+    // Keep the character at their actual location, and never abandon a moving car.
+    if(player.active&&!switchRide())return false;
+    document.exitPointerLock?.();
+    keys.clear();
+    hero.vx=hero.vz=0;
+    hero.v=0;
+    droneView=true;
+    human=false;
+    const target=new V(hero.p.x,hero.p.y+.08,hero.p.z);
+    fly(target.clone().add(new V(12,16,19)),target,.7);
+  }else{
+    droneView=false;
+    human=true;
+    flight=null;
+    controls.enabled=false;
+    keys.clear();
+    camera.fov=59;
+    follow(camera,keys,0);
+  }
+  syncGameplayMode();
+  return true;
+}
 export function beginPlay(){
   if(developer)return;
   controls.enabled=false;
-  for(const id of ['drone','top','angle'])document.getElementById(id).style.display='none';
-  document.querySelector('footer').textContent='WASD Move · Shift Sprint · Alt Walk · C Crouch · Space Jump · F Drive · Q Shoulder · Click to look';
-  const walk=document.getElementById('human'),ride=document.getElementById('drive');
+  for(const id of ['top','angle'])document.getElementById(id).style.display='none';
+  const walk=document.getElementById('human'),ride=document.getElementById('drive'),drone=document.getElementById('drone');
+  drone.style.display='';
+  ride.textContent='Drive';
+  ride.title='Drive or exit the vehicle (F)';
+  drone.title='Drone view (V)';
   function toggle(){
+    if(droneView)setGameplayDrone(false);
     if(!switchRide())return;
     human=!player.active;
-    walk.classList.toggle('active',human);
-    ride.classList.toggle('active',player.active);
-    ride.textContent=player.active?'Exit':'Drive';
     if(player.active)document.exitPointerLock?.();
+    syncGameplayMode();
   }
   ride.onclick=toggle;
-  walk.onclick=()=>{if(player.active)toggle()};
-  walk.classList.add('active');
-  canvas.addEventListener('wheel',e=>zoom(e.deltaY),{passive:true});
+  walk.onclick=()=>{
+    if(droneView)setGameplayDrone(false);
+    else if(player.active)toggle();
+  };
+  drone.onclick=()=>setGameplayDrone(true);
+  syncGameplayMode();
+  canvas.addEventListener('wheel',e=>{if(!droneView)zoom(e.deltaY)},{passive:true});
   place(5,2);
   camera.fov=59;
   follow(camera,keys,0);
 }
 export function update(dt) {
-  if(!developer){follow(camera,keys,dt);return;}
+  if(!developer&&!droneView){follow(camera,keys,dt);return;}
   if (player.active) {
     drive(dt, keys, camera, traffic);
     return;

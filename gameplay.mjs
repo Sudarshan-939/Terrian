@@ -33,7 +33,7 @@ try{
     const {motion}=await import('/src/roads.js')
     const key=(code,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code}))
     const ticks=n=>{for(let i=0;i<n;i++)update(1/60)}
-    if(view==='spawn'){key('KeyV',true);key('KeyV',false);ticks(5)}
+    if(view==='spawn'){ticks(5)}
     if(view==='run'){key('KeyW',true);key('ShiftLeft',true);ticks(26)}
     if(view==='jump'){key('Space',true);ticks(19);for(const k of ['KeyW','ShiftLeft','Space'])key(k,false)}
     if(view==='crouch'){ticks(80);key('KeyC',true);ticks(30);key('KeyC',false)}

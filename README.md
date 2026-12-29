@@ -1,6 +1,6 @@
 # Current build
 
-Read CONTROLS.md for third-person controls and CHECKS.md for setup. The atlas controls below refer to developer mode at /?local&dev.
+Read CONTROLS.md for the Drone, Walk and Drive controls and CHECKS.md for setup. Normal gameplay starts in third-person Walk mode. Drone and Drive are available from the same toolbar.
 
 # Hawkins City Atlas
 

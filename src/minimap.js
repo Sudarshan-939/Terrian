@@ -114,7 +114,7 @@ const colors = [
   "#cda3ff",
 ];
 export function mapFrame() {
-  const origin=developer?camera.position:player.active?player.p:hero.p;
+  const origin=(developer||(!human&&!player.active))?camera.position:player.active?player.p:hero.p;
   const big = frame.classList.contains("big"),
     scale = big ? 1 : 1.65;
   zoom =
