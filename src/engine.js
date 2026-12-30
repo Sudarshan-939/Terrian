@@ -1,3 +1,7 @@
+import {buildFalls} from "./waterfall.js"
+import {wakes} from "./wakes.js"
+import {groundAt,MW,MH} from "./terrain.js"
+let falls,updateWater
 import {grade} from './grade.js'
 import {climate} from './photo.js';
 import { refract } from "./water.js";
@@ -37,6 +41,7 @@ const values = {
   pixel: { value: new T.Vector2() },
   world: { value: new T.Matrix4() },
   prev: { value: new T.Matrix4() },
+  uSun:uniforms.uSun,
   eye: { value: new T.Vector3() },
   nearD: { value: 0 },
   shade:{value:grade.shade},dark: uniforms.dark, mist:climate.mist, rain:climate.rain,
@@ -51,7 +56,7 @@ const quad = new T.Mesh(
     fragmentShader: `
   uniform sampler2D image,depth;
   uniform mat4 world,prev;
-  uniform vec3 eye;
+  uniform vec3 eye,uSun;
   uniform vec2 pixel;
   uniform float nearD,dark,mist,rain,shade;
   varying vec2 p;
@@ -91,7 +96,7 @@ const quad = new T.Mesh(
       float h=eye.y+ray.y*(.1+.2*float(i));
       haze+=exp(-max(0.,h)*.115);
     }
-    float light=pow(max(0.,dot(normalize(ray),normalize(vec3(-225.,86.,-150.)))),6.);
+    float light=pow(max(0.,dot(normalize(ray),normalize(uSun))),6.);
     float f=1.-exp(-min(length(ray),125.)*haze*(.00027+.005*mist+.0018*rain));
     rgb=mix(rgb,mix(vec3(.61,.71,.81)+vec3(.55,.37,.18)*light,vec3(.044,.065,.114),dark),f);
     rgb*=1.04-.24*dot(p-.5,p-.5);
@@ -151,6 +156,7 @@ export function renderCity(camera, flying=false) {
   camera.updateMatrixWorld();
   const p = camera.position;
   const street = p.y < 9;
+  if(!sunDir.equals(uniforms.uSun.value)){sunDir.copy(uniforms.uSun.value);lastFocus.set(1e4,1e4,1e4)}
   if (!flying && ((street && p.distanceToSquared(lastFocus) > 36) || (!street && lastFocus.y < 9))) {
     lastFocus.copy(p);
     const extent = street ? 22 : 285;
@@ -162,9 +168,15 @@ export function renderCity(camera, flying=false) {
     sun.shadow.bias = street ? -0.000035 : -0.0004;
     renderer.shadowMap.needsUpdate = true;
   }
+  falls??=buildFalls(scene,uniforms)
+  falls(camera)
   puddles(camera,!flying);
   const water = scene.getObjectByName("Tidal water");
   const shore = wAt(p.x, p.z);
+  if(water){
+    updateWater??=wakes(scene,renderer.domElement,uniforms,groundAt,MW,MH)
+    updateWater(camera,shore,climate.rain.value)
+  }
   if (water) refract(renderer, scene, camera, uniforms, shore);
   if (water) {
     const active = water.getObjectForDistance(Math.max(p.y, shore));

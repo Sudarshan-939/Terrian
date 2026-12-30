@@ -1,3 +1,4 @@
+import {soundscape} from "./soundscape.js"
 import * as T from 'three'
 import {scene,uniforms} from './terrain.js'
 import {player} from './drive.js'
@@ -25,7 +26,7 @@ speaker.onclick=async()=>{
     motor.type='triangle';volume.gain.value=0
     motor.connect(volume).connect(ctx.destination)
     motor.start()
-    sound={ctx,wind,gain,motor,volume,on:false}
+    sound={ctx,wind,gain,motor,volume,on:false,world:soundscape(ctx,buf)}
   }
   sound.on=!sound.on
   if(sound.on)await sound.ctx.resume()
@@ -93,6 +94,7 @@ export function updateWeather(camera,dt){
   sparks.visible=age<.52
   sparks.material.uniforms.age.value=age
   if(sound?.on){
+    sound.world(camera,player.active)
     const {ctx,wind,gain,motor,volume}=sound, now=ctx.currentTime
     const v=player.active?Math.abs(player.v):0, r=climate.rain.value
     wind.frequency.setTargetAtTime(380+3800*r+220*v,now,.13)

@@ -1,7 +1,9 @@
+import {site,point} from "./valley.js"
 import * as T from 'three'
 import { character,hero,solids,advance } from './locomotion.js'
 import { clearFraction } from './world/solids.js'
-import { groundAt,street,roads,wAt,clamp } from './terrain.js'
+import { closestRoadDeck } from "./world/roadDeck.js"
+import { allRoads,groundAt,street,roads,wAt,clamp } from './terrain.js'
 import { drive,enter,player } from './drive.js'
 import { traffic,footHeight } from './roads.js'
 
@@ -24,13 +26,16 @@ function blocked(x,y,z,r,h){
 }
 function floor(x,z,y){
   const ground=groundAt(x,z)
+  const deck=closestRoadDeck(allRoads,x,z,y,0,.105)
+  if(deck)return deck.y
   // The atlas clamps water to zero. Use the real bed away from bridge decks.
   if(ground<0 && street(x,z)===0)return ground
   return footHeight(x,z,Math.max(ground,y-.20))
 }
-function spawn(x,z,a){
+function spawn(x,z,a,expected){
   actors({x,z})
-  const y=street(x,z)
+  const y=expected===undefined?street(x,z):floor(x,z,expected)
+  if(expected!==undefined&&Math.abs(y-expected)>.045)return false
   if(blocked(x,y,z,.026,.148))return false
   Object.assign(hero,character())
   Object.assign(hero.p,{x,y,z,s:-Math.sin(a),c:-Math.cos(a)})
@@ -38,6 +43,7 @@ function spawn(x,z,a){
   return true
 }
 export function place(x,z){
+  if(x===site.x&&z===site.z)return spawn(...point(1.97,3.52),Math.atan2(-1.97,-3.52))
   const choices=[]
   for(const road of roads){
     if(!['art','street','col'].includes(road.type))continue
@@ -63,7 +69,7 @@ export function switchRide(){
   if(Math.abs(player.v)>.15)return false
   const p=player.p
   for(const side of [1,-1]){
-    if(!spawn(p.x+side*p.c*.162,p.z-side*p.s*.162,Math.atan2(-p.s,-p.c)))continue
+    if(!spawn(p.x+side*p.c*.162,p.z-side*p.s*.162,Math.atan2(-p.s,-p.c),p.y))continue
     player.active=false
     traffic.obstacle(null)
     return true
@@ -77,7 +83,10 @@ export function turn(dx,dy){
 export function zoom(delta){length=clamp(length+delta*.00038,.26,.66)}
 export function swap(){shoulder=-shoulder}
 function obstacle(x,y,z,r,h){
-  return groundAt(x,z)>y||blocked(x,y,z,r,h)
+  if(groundAt(x,z)>y||blocked(x,y,z,r,h))return true
+  // Sweep both sides of the asphalt, including a ramp above the player.
+  const deck=closestRoadDeck(allRoads,x,z,y+r,0,r+.035)
+  return !!deck && deck.y>=y && deck.y-.035<=y+h
 }
 export function follow(camera,keys,dt){
   const a=player.active?player:hero,p=a.p

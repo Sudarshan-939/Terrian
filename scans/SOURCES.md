@@ -16,3 +16,4 @@ The game uses all seven diffuse textures and uses the normal and roughness chann
 ### Cropped face and hand surfaces
 
 MakeHuman community hm08 base mesh, explicitly CC0 in the OBJ header since September 2020. Source https://github.com/makehumancommunity/makehuman/blob/master/makehuman/data/3dobjs/base.obj (SHA-256 8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c). Only cropped head and hand data are quantized in src/anatomy.js. Hair, shading, clothing, gait and attachment points are procedural.
+- https://polyhaven.com/a/rock_face_03 (diffuse and roughness only)

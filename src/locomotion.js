@@ -1,3 +1,4 @@
+import {waterLevel} from './valley.js'
 // World units are ~12 local metres. Integrate the player at 90 Hz independently
 // of the render rate. The traffic worker owns a different, fixed 30 Hz clock.
 export function character(){
@@ -17,7 +18,8 @@ export function advance(a,dt,keys,yaw,ground,blocked){
   const z=(-s*Math.sin(yaw)-f*Math.cos(yaw))/norm
   for(;a.carry+1e-9>=h;a.carry-=h){
     const floor=ground(p.x,p.z,p.y)
-    a.swim=floor<-.09 && p.y<-.052
+    const level=waterLevel(p.x,p.z)
+    a.swim=floor<level-.09 && p.y<level-.052
     const duck=!a.swim && (key('KeyC')||key('ControlLeft')||
       (a.crouch>0&&blocked(p.x,p.y,p.z,.024,.146)))
     a.crouch=approach(a.crouch,Number(duck),h*6)
@@ -40,7 +42,7 @@ export function advance(a,dt,keys,yaw,ground,blocked){
     }
     const next=ground(p.x,p.z,p.y)
     if(a.swim){
-      a.vy=0;p.y=approach(p.y,-.086,h*.34);a.grounded=false
+      a.vy=0;p.y=approach(p.y,level-.086,h*.34);a.grounded=false
     }else{
       a.vy-=.81*h
       const y=p.y+a.vy*h

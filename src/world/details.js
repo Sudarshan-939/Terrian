@@ -1,3 +1,4 @@
+import {site} from "../valley.js"
 import { rememberTree } from "./trees.js";
 import * as T from "three";
 import { scene, groundAt, highwayBuffer, sandy } from "../terrain.js";
@@ -146,6 +147,7 @@ export function beacon(x, y, z) {
   part("box", "led", 0xff3630, x, y, z, 0.044, 0.054, 0.044);
 }
 export function treeAt(x, z, h, y = groundAt(x, z), species = hash(x * 27 + z)) {
+  if(Math.abs(x-site.x)<1.22&&z>site.z-.7&&z<site.z+2.4)return;
   if (highwayBuffer(x, z, h * 0.61) || sandy(x, z)) return;
   stats.trees++;
   const pine = species < 0.44;

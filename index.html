@@ -216,7 +216,13 @@
         padding: 12px;
         width: min(330px, 94vw);
       }
-      #places input {
+      #places {max-height:calc(100dvh - 150px);overflow:auto}
+      #tuning {font-size:13px;padding:10px 3px}
+      #tuning summary {cursor:pointer;color:var(--ice);padding-bottom:7px}
+      #tuning label {display:grid;grid-template-columns:98px 1fr 39px;align-items:center;gap:6px;margin-top:6px}
+      #tuning input {accent-color:var(--ice);width:100%;min-width:0}
+      #tuning output {text-align:right}
+      #places input[type=search] {
         padding: 11px;
         background: #213641;
         border: 1px solid #5a7885;
@@ -376,6 +382,7 @@
         placeholder="Find a district, viewpoint or building"
         aria-label="Search locations"
       />
+      <details id="tuning"><summary>Water &amp; weather · Graphics</summary></details>
       <div id="results"></div>
     </section>
     <nav class="panel">

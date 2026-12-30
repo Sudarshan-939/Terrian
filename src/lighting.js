@@ -14,13 +14,13 @@ const sky = new T.Mesh(
     side: T.BackSide,
     depthWrite: false,
     vertexShader: `varying vec3 dir; void main(){dir=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: skySample+`varying vec3 dir;uniform float dark, rain, mist, time;
+    fragmentShader: skySample+`varying vec3 dir;uniform vec3 uSun;uniform float dark, rain, mist, time;
  float hash(vec2 p){return fract(sin(dot(p,vec2(21.17,174.31)))*7543.82);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
  void main(){
  vec3 d=normalize(dir);float t=max(d.y,0.);vec2 uv=d.xz/(t+.08)*2.;
  float n=.54*noise(uv)+.27*noise(uv*2.2)+.13*noise(uv*5.)+.06*noise(uv*13.);
- float sun=max(0.,dot(d,normalize(vec3(-.72,.275,-.48))));
+ float sun=max(0.,dot(d,normalize(uSun)));
  vec3 day=mix(vec3(.83,.87,.89),vec3(.095,.326,.59),pow(t,.52));
  day=mix(day,vec3(1.,.955,.865),smoothstep(.47,.78,n)*smoothstep(.01,.23,t)*.88);
  day+=vec3(1.,.74,.48)*(.4*pow(sun,10.)+2.*pow(sun,320.)+5.*pow(sun,3600.));

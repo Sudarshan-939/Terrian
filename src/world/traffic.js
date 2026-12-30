@@ -235,12 +235,12 @@ export function simulation(cars, walkers = [], audit = null) {
     q.c = z * inv * (t.backing ? -1 : 1);
     q.slope = 0;
   }
-  function steer(a, exit, side, detour = false, backing = false, offset = 0) {
+  function steer(a, exit, side, detour = false, backing = false, offset = 0, rejoin = false) {
     const r = exit ? exit.road : a.r;
     if (!r.tx) prepareRoad(r);
     const d = exit
       ? (side > 0 ? exit.stop.at : r.len - exit.stop.at) + exit.stop.margin + a.l
-      : r.len - a.d + offset;
+      : (rejoin ? a.d : r.len - a.d) + offset;
     if (d < 0 || d >= r.len) return false;
     const to = pose({ r, side, i: 0, walk: a.walk }, d, { l: a.l, w: a.w });
     const from = { ...a.p },
@@ -293,6 +293,20 @@ export function simulation(cars, walkers = [], audit = null) {
       a.wait += step;
       a.braking = true;
       if (a.wait > 1.1) {
+        // If both ends of a turn have become blocked, returning to the
+        // same arc forever only adds fictitious travel. From rest, try a
+        // swept reverse curve to the original lane behind the entry.
+        // Claim the replacement before releasing the original reservation.
+        if (t.back && !a.walk && !obstacle && !t.exit) {
+          for (const distance of [.09, .24, .46]) {
+            if (steer(a, null, a.side, true, true, -distance, true)) {
+              release(t);
+              a.wait = 0;
+              metrics.recoveries++;
+              return;
+            }
+          }
+        }
         t.back = !t.back;
         a.wait = 0;
       }
@@ -478,12 +492,15 @@ export function simulation(cars, walkers = [], audit = null) {
       a.wait += step;
       a.braking = true;
       metrics.blocked++;
-      // A pedestrian crossing a queued lane can otherwise re-arm the
-      // courtesy margin after every millimetre of progress. Latch the
-      // existing narrow-clearance mode until that crossing finishes.
-      // Each substep still checks the physical bodies and reservations.
-      if(!a.walk && a.idle>=360 && blocker?.walk && blocker.turn && !r.controls.length)
-        blocker.turn.tight=true;
+      // A long-held reservation can creep by one substep every .4 s:
+      // commit resets wait, rearming the extra courtesy margin each time.
+      // Once a queue has waited 12 s for clearance, let its turning owner
+      // keep the same body-only clearance that advanceTurn already uses.
+      // Keep the entire swept reservation and the player clearance intact.
+      if (!a.walk && blocker?.turn && (
+        (a.idle >= 360 && blocker.walk && !r.controls.length) ||
+        (!obstacle && a.wait >= 12 && blocker.wait > .4)
+      )) blocker.turn.tight = true;
       audit?.(a,a.reverse ? "backing" : blocker?.turn ? "reserved" :
         blocker?.walk ? "pedestrian" : blocker?.r===a.r ?
         (blocker.side===side?"following":"opposing"):"cross",control,limit,blocker,true);

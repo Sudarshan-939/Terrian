@@ -60,7 +60,10 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
     const dx=X-x,dy=Y-y,dz=Z-z,len=Math.hypot(dx,dy,dz)
     body(mesh,col,(x+X)*.5,(y+Y)*.5,(z+Z)*.5,w,len+w*.48,d,Math.atan2(dz,dy),-Math.asin(dx/len))
   }
-  part(shadow,0xffffff,shift*scale,.0012,0,.077,.01,.091)
+  // The atlas has separate support heights on opposite sides of a curb.
+  // Draw contact shade only while supported. NPCs omit the grounded flag.
+  const supported=agent.grounded!==false && !agent.swim
+  if(supported)part(shadow,0xffffff,shift*scale,.0012,0,.077,.01,.091)
   body(close?shirt:limb,top,(shift+chest)*.5,waist+.036,.002,.053+seed*.008,.083,.039,.058,roll,twist)
   body(close?trouser:sphere,pants,shift,waist-.002,0,.049,.026,.034)
   if(!fine)body(limb,skin,chest,shoulder+.011,.002,.0175,.031,.018,.19)
@@ -111,7 +114,6 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
   for(const k of [-1,1]){
     const f=k*stride*footfall, lift=Math.max(0,k*Math.cos(phase))*stride
     const ankleZ=.039*f+.014*idle*k*primary
-    const kneeZ=.047*duck+.024*air+.019*f+.014*lift+.005+.004*k*idle
     const ankleX=k*(.0135+.005*idle)-.003*f
     const u=ankleX*scale,t=(ankleZ+.007)*scale
     const px=x+c*u+s*t,pz=z-s*u+c*t
@@ -120,8 +122,13 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
       const toe=.014*scale
       floor=Math.max(floor,footHeight(px+toe*s,pz+toe*c,y),footHeight(px-toe*s,pz-toe*c,y))
     }
-    const foot=.024*air+.016*lift+.00875+T.MathUtils.clamp((floor-y+t*agent.p.slope)/scale,-.03,.03)
-    const knee=.061-.013*duck+.019*air+.009*lift
+    // The curb height is in world units. Scale the correction only after
+    // clamping so shorter actors can reach the same pavement as taller ones.
+    const support=T.MathUtils.clamp(floor-y+t*agent.p.slope,-.023,.023)/scale
+    const foot=.024*air+.016*lift+.00875+support
+    const knee=.061-.013*duck+.019*air+.009*lift+.5*support
+    const kneeZ=.047*duck+.024*air+.019*f+.014*lift+.005+.004*k*idle+
+      Math.max(0,support)*.65*(1-duck)
     const kneeX=k*.011+shift*.57
     segment(close?trouser:limb,pants,kneeX,knee,kneeZ,shift+k*.012,waist-.002,0,.025,.028)
     segment(close?trouser:limb,pants,ankleX,foot+.006,ankleZ,kneeX,knee,kneeZ,.0187,.021)
@@ -130,7 +137,7 @@ export function pedestrian(agent,x,y,z,c,s,close,alpha,footHeight,part,models,fi
       body(models.sole,0xb2a48c,ankleX,foot-.0065,ankleZ+.008,.019,.0045,.04,0,0,k*.107)
       for(let j=0;j<3;j++)
         body(solid,0xa29588,ankleX,foot+.007-j*.001,ankleZ+.009+.003*j,.011,.00086,.0011)
-      if(lift<.22)body(shadow,0xffffff,ankleX,.0027,ankleZ+.008,.042,.003,.066)
+      if(supported && lift<.22)body(shadow,0xffffff,ankleX,support+.0027,ankleZ+.008,.042,.003,.066)
     }
     // Counter-swing, relaxed elbows and a slight inward turn of the palm.
     const ex=chest+k*.034,ey=shoulder-.038-.004*k*primary,ez=-.021*f-.006+.005*k

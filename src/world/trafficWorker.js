@@ -1,3 +1,4 @@
+import {trafficState} from "./trafficState.js"
 import { simulation } from "./traffic.js";
 
 const pool = [];
@@ -48,7 +49,7 @@ onmessage = ({ data }) => {
           stop.exit = { road, stop: road.controls[stop.exit.stop] };
         }
     for (const a of [...cars, ...walkers]) a.r = network[a.r];
-    sim = simulation(cars, walkers);
+    sim = simulation(cars.map(trafficState), walkers.map(trafficState));
     for (let i = 0; i < 2; i++) pool.push(new Float64Array(sim.agents.length * 15));
     postMessage({ ready: sim.agents.length });
   } else if (data.start) {

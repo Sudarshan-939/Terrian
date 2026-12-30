@@ -2,7 +2,7 @@ import * as T from "three";
 
 export const REFRACTION = 4;
 const clock = { value: 0 };
-const SIMPLEX=`
+export const SIMPLEX=`
 vec3 perm(vec3 x){return mod((x*34.0+1.0)*x,289.0);}
 float snoise(vec2 v){
   const vec4 C=vec4(.211324865,.366025404,-.577350269,.024390244);
@@ -100,14 +100,26 @@ export function waterMaterial(U,data,width,height,mw,mh) {
     const angle=.6+[0,.35,-.5,.9,-1.1,1.7][i];
     return new T.Vector4(Math.cos(angle),Math.sin(angle),[.17,.15,.13,.11,.09,.07][i],length);
   });
+  const ripples=new T.DataTexture(null,160,160)
+  ripples.magFilter=ripples.minFilter=T.LinearFilter
   Object.assign(U,{
+    uData:{value:ripples},uOrigin:{value:new T.Vector2()},uLive:{value:0},
     field:{value:field},uW:{value:waves},uT:clock,uRes:{value:new T.Vector2()},
     uScene:{value:buffer.texture},uDepth:{value:buffer.depthTexture},
     hasBed:{value:0},uNear:{value:1},uFar:{value:3000},
     uAbs:{value:new T.Vector3(.32,.07,.045).multiplyScalar(1.6)}
   });
   const common=`
-    uniform sampler2D field;
+    uniform sampler2D field,uData;
+    uniform vec2 uOrigin;
+    uniform float uLive;
+    vec3 ripple(vec2 p){
+      vec2 uv=(p-uOrigin)*.1;
+      float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+      if(uLive<.5||edge>=.5)return vec3(0.);
+      vec3 d=texture2D(uData,uv).rgb;
+      return vec3((d.r*255.-128.)/1600.,d.gb)*(1.-smoothstep(.41,.5,edge));
+    }
     uniform float uT;
     varying vec3 vW,vWN;
     varying float vJ;
@@ -133,6 +145,7 @@ export function waterMaterial(U,data,width,height,mw,mh) {
     B+=vec3(-w.x*w.y*sn,w.y*cs,-w.y*w.y*sn);
   }
         vW=vec3(q.x+o.x,o.y,q.y+o.z)*.1;
+        vW.y+=ripple(vW.xz).x;
         vWN=cross(B,Tn);
         vJ=Tn.x*B.z-Tn.z*B.x;
         gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
@@ -142,10 +155,10 @@ export function waterMaterial(U,data,width,height,mw,mh) {
       uniform sampler2D uScene,uDepth,waterImage;
       uniform mat4 waterVP;
       uniform vec2 uRes;
-      uniform vec3 uAbs,haze;
+      uniform vec3 uAbs,haze,uSun;uniform float froth,turbidity,breeze;
       uniform float uNear,uFar,hasBed,waterMix,dark,fog;
       float layers(vec2 p){
-        vec2 w=vec2(.825,.565);
+        vec2 w=vec2(.825,.565)*breeze;
         return .09*snoise((p-w*uT*1.1)*.7)+.035*snoise((p-vec2(-w.y,w.x)*uT*.8)*1.9);
       }
       float viewZ(vec2 uv){return perspectiveDepthToViewZ(texture2D(uDepth,uv).x,uNear,uFar);}
@@ -162,6 +175,11 @@ export function waterMaterial(U,data,width,height,mw,mh) {
           g=vec2(layers(p+vec2(.12,0))-h,layers(p+vec2(0,.12))-h)/.12
             *(.23+.32*s.g)*(1.-smoothstep(6.,30.,dist))/(1.+dist*.2);
         }
+        vec3 wake=ripple(vW.xz);
+        if(uLive>.5 && dist<7.){
+          vec2 d=vec2(.0625,0.);
+          g+=16.*(vec2(ripple(vW.xz+d.xy).x,ripple(vW.xz+d.yx).x)-wake.xx);
+        }
         vec3 N=normalize(normalize(vWN)-vec3(g.x,0.,g.y)),Vd=normalize(cameraPosition-vW);
         vec2 uv=gl_FragCoord.xy/uRes,ruv=clamp(uv+N.xz*.035,0.,1.);
         float th=100.;
@@ -175,13 +193,13 @@ export function waterMaterial(U,data,width,height,mw,mh) {
           th=mix(th,100.,smoothstep(38.,50.,dist));
         }
         float river=min(length(flow),1.);
-        vec3 Tr=exp(-mix(uAbs,vec3(.5,.2,.25)*3.1,river)*th*(1.+max(Vd.y,.05)));
+        vec3 Tr=exp(-turbidity*mix(uAbs,vec3(.5,.2,.25)*3.1,river)*th*(1.+max(Vd.y,.05)));
         vec3 deep=mix(vec3(.002,.035,.075),vec3(.022,.055,.03),river);
         vec3 scatter=mix(deep,vec3(.008,.2,.19),exp(-min(depth*10.,th)*.5));
         vec3 col=bedColor*Tr+scatter*(1.-Tr)*(1.-dark*.94);
         float F=.02+.98*pow(1.-clamp(dot(N,Vd),0.,1.),5.);
         vec3 R=reflect(-Vd,N);R.y=abs(R.y);
-        vec3 sun=normalize(vec3(-.72,.275,-.48));
+        vec3 sun=normalize(uSun);
         vec3 sky=mix(haze,vec3(.085,.31,.64)*(1.-dark*.97),sqrt(R.y));
         if(waterMix>.5){
           vec4 v=waterVP*vec4(vW,1.);
@@ -190,7 +208,8 @@ export function waterMaterial(U,data,width,height,mw,mh) {
           sky=mix(sky,texture2D(waterImage,st).rgb,1.-smoothstep(.43,.5,edge));
         }
         col=mix(col,sky,F)+vec3(8.,6.5,4.5)*pow(max(dot(R,sun),0.),500.)*(1.-dark);
-        float foam=1.-smoothstep(.5,.85,vJ)+.8*(1.-smoothstep(0.,.08,depth));
+        float foam=wake.y+.25*wake.z+1.-smoothstep(.5,.85,vJ)+.8*(1.-smoothstep(0.,.08,depth));
+        foam*=froth;
         if(foam>.001 && dist<45.){
           float tx=.5+.35*snoise(p*2.2+uT*.25)+.25*snoise(p*6.);
           col=mix(col,vec3(.72,.8,.83)*(1.-dark*.9),smoothstep(1.-foam,1.4-foam,tx)*min(foam*2.,1.));

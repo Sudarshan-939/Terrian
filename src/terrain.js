@@ -1,3 +1,5 @@
+import {light} from './environment.js'
+import {sculpt} from "./valley.js"
 import {scans,climate} from './photo.js';
 import { waterMaterial, wetSurface } from "./water.js";
 import { groundFinish } from "./surfaces.js";
@@ -676,6 +678,7 @@ export function addTerrain() {
 
 /* ================= WATER ================= */
 const uniforms = {
+  uSun:light, uSpray:{value:1}, froth:{value:1}, turbidity:{value:1}, breeze:{value:1},
   waterVP: { value: new THREE.Matrix4() },
   waterImage: { value: null },
   waterMix: { value: 0 },
@@ -1952,6 +1955,7 @@ export function buildTerrain(prepareRail, trackAt, nearStation) {
   stationZone = nearStation;
   addRoads(prepareRail);
   addTurns();
+  sculpt(height,water,waterZones,colors,forest,dune,NX,NZ,MW,MH);
 
   addWater();
   addAirports();

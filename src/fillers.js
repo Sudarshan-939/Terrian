@@ -1,3 +1,4 @@
+import {bench,border} from './world/gardens.js'
 import { palmAt } from "./world/palm.js";
 import { sandy, gradeLot } from "./terrain.js";
 import { identify, treeAt, hash } from "./world/details.js";
@@ -434,28 +435,9 @@ export function populate() {
         if (polyDist(x, z, p) < 0 || !clear(x, z, 0.198) || clear(x, z, 0.325)) continue;
         const t = hash(39 * x - z),
           y = groundAt(x, z);
-        if (t < 0.27) {
-          part("box", "walk", 0xbcb4a0, x, y - 0.013, z, 0.31, 0.035, 0.264);
-          part("box", "wood", 0x916542, x, y + 0.043, z, 0.223, 0.012, 0.062);
-          for (const k of [-1, 1])
-            part("box", "steel", 0x333e42, x + k * 0.083, y + 0.024, z, 0.017, 0.036, 0.061);
-        } else if (t < 0.66) treeAt(x, z, 0.36 + 0.27 * t);
-        else {
-          part("bed", "plain", 0x9a8869, x, y + 0.007, z, 0.36, 0.066, 0.36);
-          part("leaf", "plain", 0x548039, x, y + 0.047, z, 0.285, 0.196, 0.27);
-          for (let i = 0; i < 4; i++)
-            part(
-              "ball",
-              "plain",
-              t > 0.82 ? 0xffce62 : 0xdd626b,
-              x + 0.092 * Math.cos(i * 1.57),
-              y + 0.116,
-              z + 0.092 * Math.sin(i * 1.57),
-              0.064,
-              0.051,
-              0.064,
-            );
-        }
+        if(t<.27)bench(x,y,z,t)
+        else if(t<.66)treeAt(x,z,.36+.27*t)
+        else border(x,y,z,t)
       }
   }
   streetscape(roads, clear);

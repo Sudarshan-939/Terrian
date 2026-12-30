@@ -1,3 +1,8 @@
+import {settings} from './environment.js'
+import {banks} from "./waterfall.js"
+import {site} from "./valley.js"
+import {groundAt} from "./terrain.js"
+import {treeAt} from "./world/details.js"
 import {developer} from './locomotion.js'
 import { monitor } from "./performance.js";
 import { player } from "./drive.js";
@@ -14,7 +19,7 @@ import { motion, routes } from "./roads.js";
 import { populate, clear, pois, counts, lots, themes } from "./fillers.js";
 import { setupLighting, lighting } from "./lighting.js";
 import { finishSigns } from "./world/details.js";
-import { finish, detailLevel } from "./materials.js";
+import { part, finish, detailLevel } from "./materials.js";
 import { beginPlay, camera, update, human, flight } from "./cameras.js";
 import { bake, mapFrame } from "./minimap.js";
 const $ = (id) => document.getElementById(id);
@@ -31,6 +36,7 @@ landscape(lots);
 addTerrain();
 await stage(68, "Connecting utilities and streets");
 routes(clear);
+banks(scene,groundAt,treeAt,part);
 finish();
 finishSigns();
 setupLighting();
@@ -51,6 +57,7 @@ for (const y of (developer?[515, 1, 23]:[])) {
 }
 detailLevel(camera); treeDetail(camera); if(!developer)motion(camera,0,0); renderCity(camera);
 const directory = [
+  {...site,r:3,label:"Cedar Falls • Waterfall and Lake"},
   ...pois,
   ...districtsW.map(({ p }, i) => {
     const [x, z] = center(p);
@@ -93,10 +100,16 @@ let lastMap = 0;
 let last = performance.now(),
   prev = last,
   n = 0;
-const nativeScale = renderer.getPixelRatio();
+let nativeScale = renderer.getPixelRatio();
 let slow = 0,
   smooth = 0,
   scale = nativeScale;
+settings(uniforms,factor=>{
+  nativeScale=Math.min(1.5,Math.min(devicePixelRatio,1.35)*factor)
+  scale=nativeScale
+  slow=smooth=0
+  renderer.setPixelRatio(scale)
+})
 renderer.info.autoReset = false;
 export const profile = {};
 const auditing = new URLSearchParams(location.search).has('audit');
