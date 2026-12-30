@@ -1,4 +1,5 @@
 import {
+  scene,
   airportsW,
   garrison,
   HILLS,
@@ -16,9 +17,12 @@ import {
 import { part } from "./materials.js";
 import { board, stats, hash } from "./world/details.js";
 import { kit } from "./buildings.js";
+import {aircraftAt,aircraftCount,militaryAt,militaryCount,staticCatalogueMesh} from "./vehicleCatalogue.js";
+import {solids,developer} from "./locomotion.js";
 const white = 0xf2f1eb,
   steel = 0x415064,
   orange = 0xf79226;
+let parkedAircraft=0,parkedMilitary=0;
 function terminal(p) {
   const { base, b, hall, row, cyl, trim } = kit(p);
   base();
@@ -32,8 +36,11 @@ function terminal(p) {
       cyl(orange, side * 0.91, 0.124, 0.25 + j * 0.175, 0.134, 0.022);
     }
   row(6, (u) => b(white, u, 0.52, -0.63, 0.22, 0.13, 0.69, "steel", "roof"));
-  row(3, (u) => {
+  row(5, (u) => {
     stats.aircraft++;
+    const angle=p.a||0,c=Math.cos(angle),s=Math.sin(angle),r=p.r;
+    const model=aircraftAt(parkedAircraft++),imported=staticCatalogueMesh(model,.78*r,.285*r,.23*r,'near',true);
+    if(imported){const x=p.x+r*(u*c+.45*s),y=p.y+.015*r,z=p.z+r*(.45*c-u*s);imported.position.set(x,y,z);imported.rotation.y=angle;scene.add(imported);if(!developer){const [w,h,len]=model.dims,k=imported.scale.x;solids.insert(x,y+(h/len*k)/2,z,w/len*k,h/len*k,k,angle);}return;}
     b(steel, u, 0.06, -0.17, 0.13, 0.13, 0.55);
     b(0x55839d, u, 0.087, -0.17, 0.143, 0.067, 0.54, "glass");
     for (let k = 0; k < 6; k++) b(white, u, 0.065, -0.31 + k * 0.067, 0.147, 0.115, 0.012, "steel");
@@ -69,6 +76,9 @@ function baseCamp(p) {
     b(white, i, 0.19, 0.04, 0.35, 0.36, 0.35, "plain", "ball");
     helipad(i, 0.01, 0.58, 0.37);
   }
+  // Source catalogue visual-only military vehicles; no weapon behaviour is added.
+  const angle=p.a||0,c=Math.cos(angle),s=Math.sin(angle),r=p.r;
+  for(const u of [-.78,-.53,-.28]){const imported=staticCatalogueMesh(militaryAt(parkedMilitary++),.34*r,.18*r,.16*r,'near');if(imported){const t=-.06,x=p.x+r*(u*c+t*s),y=p.y+.006*r,z=p.z+r*(t*c-u*s);imported.position.set(x,y,z);imported.rotation.y=angle;scene.add(imported);if(!developer)solids.insert(x,y+.08*r,z,.18*r,.16*r,.34*r,angle);}}
   for (const u of [0.26, 0.65]) {
     hall(u, 0.26, 0.33, 0.82, 0.27, 0x697264);
     b(steel, u, 0, 0.7, 0.29, 0.18, 0.09);
@@ -222,10 +232,13 @@ export function landmarks({ place, center, pois, clear, reserve, occupied }) {
     }
   });
 
+  stats.catalogueAircraftModels=Math.min(parkedAircraft,aircraftCount);
+  if(parkedAircraft<aircraftCount)console.warn("Not enough airport catalogue bays",parkedAircraft,aircraftCount);
   const [gx, gz] = center(garrison.poly);
   const inside = (x, z, r) => polyDist(x, z, garrison.poly) > r * 1.42 + 0.55;
   const fort = find("Military", gx, gz, 6, 22, 11, -0.73, true, inside);
   if (fort) baseCamp(fort);
+  stats.catalogueMilitaryModels=Math.min(parkedMilitary,militaryCount);
   mark(fort, "Fort Calder");
   for (let j = 0; j < 74; j++)
     find(

@@ -23,7 +23,7 @@ const server = createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end();
   }
-}).listen(process.argv.includes("--test") ? 8026 : 8027, "127.0.0.1", () => {
+}).listen(process.argv.includes("--test") ? 8026 : Number(process.env.PORT || 8027), "127.0.0.1", () => {
   console.log("Hawkins City Atlas http://127.0.0.1:" + server.address().port + "/");
 });
 if (process.argv[3]) {

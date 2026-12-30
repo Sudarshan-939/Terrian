@@ -5,6 +5,7 @@ import {scans,climate,skySample} from './photo.js';
 import { pedestrian,hairGeometry } from "./npcs.js";
 import * as T from "three";
 import { scene, uniforms } from "./terrain.js";
+import {drawCatalogueRoad,beginCatalogueFrame,endCatalogueFrame} from "./vehicleCatalogue.js";
 // Cross sections are measured along the direction of travel. Bevelled sills,
 // shoulder lines and a curved roof keep the highlights continuous through turns.
 function coachwork(sections) {
@@ -410,8 +411,10 @@ export function startModels() {
   paint.envMapIntensity = grade.reflection*(1-uniforms.dark.value)+.41*uniforms.dark.value;
   glazing.envMapIntensity = 0.5 - 0.31 * uniforms.dark.value;
   for (const m of batches) m.count = 0;
+  beginCatalogueFrame();
 }
 export function endModels() {
+  endCatalogueFrame();
   for (const m of batches) {
     if (!m.count) continue;
     for (const attribute of [m.instanceMatrix, m.instanceColor]) {
@@ -456,12 +459,6 @@ export function drawAgent(agent, x, y, z, a, c, s, distance, tint, alpha, footHe
       H = large ? 0.193 : truck ? 0.134 : utility ? 0.137 : racer ? 0.087 : sport ? 0.098 : 0.113;
     const lamp = agent.braking ? 0xff3927 : 0x9f2116,
       glass = 0x182933;
-    if (distance > 185) {
-      part(solid, tint, 0, 0.044, 0, W, 0.072, L);
-      part(solid, glass, 0, 0.082, -0.015, W * 0.88, 0.043, L * 0.65);
-      part(lit, 0xffefd1, 0, 0.058, L * 0.5, W * 0.74, 0.014, 0.009);
-      return;
-    }
     if(distance<1.56 && footHeight){
       // Sample wheel supports independently, then move the sprung body
       // by their mean. Keep the pitch that already follows the centreline.
@@ -480,6 +477,13 @@ export function drawAgent(agent, x, y, z, a, c, s, distance, tint, alpha, footHe
     if (close) {
       for (const axle of [-1,1]) for (const side of [-1,1])
         part(shadow, 0xffffff, side*W*.47, .002, axle*L*.305, .054, .01, .073);
+    }
+    // Catalogue visuals retain the existing road deck, support and collision simulation.
+    if(drawCatalogueRoad(scene,agent,x,y,z,a,rise,distance,L,W,H)){
+      if(distance<40){for(const side of [-1,1]){
+        if(uniforms.dark.value>.02)part(lit,0xfff4d4,side*W*.30,H*.29,L*.499,W*.16,.006,.003);
+        if(agent.braking)part(lit,lamp,side*W*.30,H*.34,-L*.499,W*.16,.007,.003);
+      }}return;
     }
     if(distance<1.56){
       const center=.031*L+(shuttle?.179*L:0)

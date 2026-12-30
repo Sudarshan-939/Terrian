@@ -1,0 +1,2237 @@
+[
+  {
+    "id": "all-terrain/v1/offroader.html",
+    "category": "all-terrain",
+    "dims": [
+      2.4100000858306885,
+      2.85660719871521,
+      4.931999921798706
+    ],
+    "sourceTriangles": 198226,
+    "lod": [
+      19125,
+      1697,
+      224
+    ]
+  },
+  {
+    "id": "all-terrain/v2/prerunner.html",
+    "category": "all-terrain",
+    "dims": [
+      2.430000066757202,
+      3.0599478483200073,
+      5.782310581462285
+    ],
+    "sourceTriangles": 143912,
+    "lod": [
+      19132,
+      1158,
+      331
+    ]
+  },
+  {
+    "id": "all-terrain/v3/arctic_expedition.html",
+    "category": "all-terrain",
+    "dims": [
+      2.92,
+      3.2586840391159058,
+      5.059544086456299
+    ],
+    "sourceTriangles": 199588,
+    "lod": [
+      23743,
+      1169,
+      244
+    ]
+  },
+  {
+    "id": "all-terrain/v4/rock-crawler.html",
+    "category": "all-terrain",
+    "dims": [
+      2.2899999618530273,
+      2.181285629980266,
+      4.998000098466873
+    ],
+    "sourceTriangles": 262780,
+    "lod": [
+      19318,
+      893,
+      316
+    ]
+  },
+  {
+    "id": "all-terrain/v5/overland.html",
+    "category": "all-terrain",
+    "dims": [
+      2.3499999976158144,
+      3.0060009441897275,
+      5.091630003319681
+    ],
+    "sourceTriangles": 189942,
+    "lod": [
+      13352,
+      850,
+      274
+    ]
+  },
+  {
+    "id": "ambulance/ambulance.html",
+    "category": "ambulance",
+    "dims": [
+      3.300000023841858,
+      2.944248788058758,
+      12.3016664578061
+    ],
+    "sourceTriangles": 861117,
+    "lod": [
+      20816,
+      870,
+      207
+    ]
+  },
+  {
+    "id": "blinged-up/v1/gold_suv.html",
+    "category": "blinged-up",
+    "dims": [
+      2.670000010728836,
+      2.471997380256653,
+      5.376999941244721
+    ],
+    "sourceTriangles": 321812,
+    "lod": [
+      19307,
+      1582,
+      292
+    ]
+  },
+  {
+    "id": "blinged-up/v2/iced_suv.html",
+    "category": "blinged-up",
+    "dims": [
+      2.7199999999999998,
+      2.566762920496149,
+      5.296141624450684
+    ],
+    "sourceTriangles": 187922,
+    "lod": [
+      22890,
+      861,
+      280
+    ]
+  },
+  {
+    "id": "blinged-up/v3/escalade.html",
+    "category": "blinged-up",
+    "dims": [
+      2.75,
+      2.514603321135044,
+      5.239804029464722
+    ],
+    "sourceTriangles": 247616,
+    "lod": [
+      22474,
+      880,
+      284
+    ]
+  },
+  {
+    "id": "blinged-up/v4/escalade.html",
+    "category": "blinged-up",
+    "dims": [
+      2.660000111579895,
+      2.5121779441833496,
+      5.261428591609001
+    ],
+    "sourceTriangles": 245744,
+    "lod": [
+      19097,
+      874,
+      298
+    ]
+  },
+  {
+    "id": "blinged-up/v5/blackgold.html",
+    "category": "blinged-up",
+    "dims": [
+      2.7399999999999998,
+      2.5074075758457184,
+      5.295542266845703
+    ],
+    "sourceTriangles": 264700,
+    "lod": [
+      20313,
+      722,
+      251
+    ]
+  },
+  {
+    "id": "chopper/v1/chopper.html",
+    "category": "chopper",
+    "dims": [
+      2,
+      1.5624400007724761,
+      4.209075919282219
+    ],
+    "sourceTriangles": 410836,
+    "lod": [
+      19232,
+      1027,
+      102
+    ]
+  },
+  {
+    "id": "chopper/v2/chopper.html",
+    "category": "chopper",
+    "dims": [
+      1,
+      1.7434008569619392,
+      4.236119325080891
+    ],
+    "sourceTriangles": 428808,
+    "lod": [
+      22871,
+      593,
+      70
+    ]
+  },
+  {
+    "id": "chopper/v3/bobber.html",
+    "category": "chopper",
+    "dims": [
+      0.8272466659545898,
+      1.418201512543631,
+      3.1752720185918695
+    ],
+    "sourceTriangles": 171192,
+    "lod": [
+      18003,
+      1226,
+      100
+    ]
+  },
+  {
+    "id": "chopper/v4/trike.html",
+    "category": "chopper",
+    "dims": [
+      1.5820000171661377,
+      1.8290366342326325,
+      4.654007998366143
+    ],
+    "sourceTriangles": 396292,
+    "lod": [
+      16104,
+      969,
+      166
+    ]
+  },
+  {
+    "id": "chopper/v5/rat-chopper.html",
+    "category": "chopper",
+    "dims": [
+      1,
+      1.6838577541830768,
+      3.8996121226262486
+    ],
+    "sourceTriangles": 226394,
+    "lod": [
+      21219,
+      659,
+      66
+    ]
+  },
+  {
+    "id": "clout-chaser/v1/holo_supercar.html",
+    "category": "clout-chaser",
+    "dims": [
+      2.339999998807907,
+      1.7050000029802321,
+      4.58802108168602
+    ],
+    "sourceTriangles": 105783,
+    "lod": [
+      16725,
+      820,
+      217
+    ]
+  },
+  {
+    "id": "clout-chaser/v2/widebody.html",
+    "category": "clout-chaser",
+    "dims": [
+      2.39,
+      1.767828643321991,
+      4.820184078898556
+    ],
+    "sourceTriangles": 128914,
+    "lod": [
+      14388,
+      1662,
+      163
+    ]
+  },
+  {
+    "id": "clout-chaser/v3/neon_supercar.html",
+    "category": "clout-chaser",
+    "dims": [
+      3.4000000953674316,
+      1.9867291259765625,
+      6.400000095367432
+    ],
+    "sourceTriangles": 143360,
+    "lod": [
+      21688,
+      1552,
+      300
+    ]
+  },
+  {
+    "id": "clout-chaser/v4/gold_rush.html",
+    "category": "clout-chaser",
+    "dims": [
+      2.358337493278199,
+      1.6774265766143799,
+      4.634059589765966
+    ],
+    "sourceTriangles": 199682,
+    "lod": [
+      18904,
+      583,
+      158
+    ]
+  },
+  {
+    "id": "clout-chaser/v5/spyder.html",
+    "category": "clout-chaser",
+    "dims": [
+      2.5999999046325684,
+      1.7042062878608704,
+      5.400000095367432
+    ],
+    "sourceTriangles": 129284,
+    "lod": [
+      20717,
+      1124,
+      221
+    ]
+  },
+  {
+    "id": "demolition-derby/v1/derby.html",
+    "category": "demolition-derby",
+    "dims": [
+      2.0498629808425903,
+      2.0035784244537354,
+      5.733303741216659
+    ],
+    "sourceTriangles": 120934,
+    "lod": [
+      23612,
+      1137,
+      127
+    ]
+  },
+  {
+    "id": "demolition-derby/v2/derby06.html",
+    "category": "demolition-derby",
+    "dims": [
+      2,
+      1.937000036239624,
+      5.032712936401367
+    ],
+    "sourceTriangles": 164174,
+    "lod": [
+      16203,
+      1337,
+      241
+    ]
+  },
+  {
+    "id": "demolition-derby/v3/shark-bite.html",
+    "category": "demolition-derby",
+    "dims": [
+      2.6799999761581423,
+      2.7300513577461243,
+      9.484164098219782
+    ],
+    "sourceTriangles": 235566,
+    "lod": [
+      17249,
+      876,
+      155
+    ]
+  },
+  {
+    "id": "demolition-derby/v4/thrasher06.html",
+    "category": "demolition-derby",
+    "dims": [
+      1.7432591915130615,
+      2.3264579266309737,
+      4.012999892234802
+    ],
+    "sourceTriangles": 260350,
+    "lod": [
+      23453,
+      927,
+      212
+    ]
+  },
+  {
+    "id": "demolition-derby/v5/wagon.html",
+    "category": "demolition-derby",
+    "dims": [
+      2.92,
+      2.5379999989271163,
+      10.580261432194963
+    ],
+    "sourceTriangles": 146388,
+    "lod": [
+      19760,
+      710,
+      123
+    ]
+  },
+  {
+    "id": "donks/v1/donk.html",
+    "category": "donks",
+    "dims": [
+      2.6000000476837157,
+      2.049834430217743,
+      9.755074955910477
+    ],
+    "sourceTriangles": 391062,
+    "lod": [
+      22219,
+      1034,
+      139
+    ]
+  },
+  {
+    "id": "donks/v2/donk.html",
+    "category": "donks",
+    "dims": [
+      2.6300000476837155,
+      2.1313377618789673,
+      9.148640299836952
+    ],
+    "sourceTriangles": 393046,
+    "lod": [
+      16117,
+      1296,
+      192
+    ]
+  },
+  {
+    "id": "donks/v3/donk.html",
+    "category": "donks",
+    "dims": [
+      2.560000023841858,
+      2.1248128414154053,
+      9.361862135254038
+    ],
+    "sourceTriangles": 425288,
+    "lod": [
+      19192,
+      1504,
+      187
+    ]
+  },
+  {
+    "id": "donks/v4/vip-sedan.html",
+    "category": "donks",
+    "dims": [
+      3.02,
+      2.0819286704063416,
+      10.31186054813431
+    ],
+    "sourceTriangles": 279970,
+    "lod": [
+      20683,
+      757,
+      183
+    ]
+  },
+  {
+    "id": "donks/v5/donk.html",
+    "category": "donks",
+    "dims": [
+      3.04,
+      2.131887912750244,
+      9.795392213842721
+    ],
+    "sourceTriangles": 410028,
+    "lod": [
+      16764,
+      1090,
+      188
+    ]
+  },
+  {
+    "id": "driveshaft-famous/v1/driveshaft.html",
+    "category": "driveshaft-famous",
+    "dims": [
+      2.24,
+      1.81364107131958,
+      4.653036096952856
+    ],
+    "sourceTriangles": 91812,
+    "lod": [
+      21945,
+      1425,
+      175
+    ]
+  },
+  {
+    "id": "driveshaft-famous/v2/drift_missile.html",
+    "category": "driveshaft-famous",
+    "dims": [
+      2.1800000596046445,
+      1.7891923189163208,
+      4.397601259350777
+    ],
+    "sourceTriangles": 181224,
+    "lod": [
+      19136,
+      1473,
+      164
+    ]
+  },
+  {
+    "id": "driveshaft-famous/v3/timeattack.html",
+    "category": "driveshaft-famous",
+    "dims": [
+      2.210000003129244,
+      1.9150000035762786,
+      4.764686319231987
+    ],
+    "sourceTriangles": 117296,
+    "lod": [
+      15385,
+      1654,
+      199
+    ]
+  },
+  {
+    "id": "driveshaft-famous/v4/neon-night-runner.html",
+    "category": "driveshaft-famous",
+    "dims": [
+      2.9000000238418577,
+      1.8992957150936127,
+      5.1999999523162845
+    ],
+    "sourceTriangles": 105352,
+    "lod": [
+      22110,
+      1204,
+      273
+    ]
+  },
+  {
+    "id": "driveshaft-famous/v5/heritage_racer.html",
+    "category": "driveshaft-famous",
+    "dims": [
+      2.03400000333786,
+      1.783436119556427,
+      4.396001510024071
+    ],
+    "sourceTriangles": 130840,
+    "lod": [
+      22048,
+      1587,
+      244
+    ]
+  },
+  {
+    "id": "fine-art/v1/hypercar.html",
+    "category": "fine-art",
+    "dims": [
+      2.4100000037252904,
+      1.693739891052246,
+      4.8037241938337685
+    ],
+    "sourceTriangles": 138696,
+    "lod": [
+      19419,
+      1441,
+      153
+    ]
+  },
+  {
+    "id": "fine-art/v2/roadster.html",
+    "category": "fine-art",
+    "dims": [
+      2.29,
+      1.1926411443300209,
+      4.7460011199116705
+    ],
+    "sourceTriangles": 114748,
+    "lod": [
+      22289,
+      717,
+      185
+    ]
+  },
+  {
+    "id": "fine-art/v3/track_bc.html",
+    "category": "fine-art",
+    "dims": [
+      2.2800000000000002,
+      1.7958598136901855,
+      4.771999999731779
+    ],
+    "sourceTriangles": 128252,
+    "lod": [
+      20542,
+      1452,
+      141
+    ]
+  },
+  {
+    "id": "fine-art/v4/codalunga.html",
+    "category": "fine-art",
+    "dims": [
+      2.4400000000000004,
+      1.6744878888130188,
+      5.153013026714325
+    ],
+    "sourceTriangles": 189420,
+    "lod": [
+      20297,
+      1373,
+      167
+    ]
+  },
+  {
+    "id": "fine-art/v5/carbon_art.html",
+    "category": "fine-art",
+    "dims": [
+      2.466302821009925,
+      1.6783154010772705,
+      4.796000116914511
+    ],
+    "sourceTriangles": 235254,
+    "lod": [
+      20505,
+      750,
+      270
+    ]
+  },
+  {
+    "id": "flight/v1/index.html#buzzard",
+    "category": "flight",
+    "dims": [
+      8.3996000289917,
+      3.4387296438217163,
+      9.657960016727447
+    ],
+    "sourceTriangles": 72592,
+    "lod": [
+      17241,
+      1137,
+      237
+    ]
+  },
+  {
+    "id": "flight/v1/index.html#dodo",
+    "category": "flight",
+    "dims": [
+      14.599999998658895,
+      4.874995250850915,
+      9.925895690917969
+    ],
+    "sourceTriangles": 115194,
+    "lod": [
+      19566,
+      1172,
+      119
+    ]
+  },
+  {
+    "id": "flight/v1/index.html#lazer",
+    "category": "flight",
+    "dims": [
+      10.285417556762695,
+      4.947399020195007,
+      14.5
+    ],
+    "sourceTriangles": 99286,
+    "lod": [
+      18344,
+      1360,
+      242
+    ]
+  },
+  {
+    "id": "flight/v1/index.html#mallard",
+    "category": "flight",
+    "dims": [
+      8.059999998658895,
+      3.0482128858566284,
+      7.425000086203218
+    ],
+    "sourceTriangles": 77282,
+    "lod": [
+      21436,
+      1588,
+      179
+    ]
+  },
+  {
+    "id": "flight/v1/index.html#shamal",
+    "category": "flight",
+    "dims": [
+      14.537059783935547,
+      5.440000009536743,
+      16.670000076293945
+    ],
+    "sourceTriangles": 93322,
+    "lod": [
+      20258,
+      856,
+      84
+    ]
+  },
+  {
+    "id": "flight/v2/floatplane.html",
+    "category": "flight",
+    "dims": [
+      9.394884320497514,
+      4.334999999701977,
+      14.640000247955323
+    ],
+    "sourceTriangles": 268566,
+    "lod": [
+      20123,
+      1186,
+      158
+    ]
+  },
+  {
+    "id": "flight/v2/floatplane.html#first",
+    "category": "flight",
+    "dims": [
+      9.394884320497514,
+      4.419069995582103,
+      14.71000000357628
+    ],
+    "sourceTriangles": 268454,
+    "lod": [
+      20148,
+      1026,
+      172
+    ]
+  },
+  {
+    "id": "flight/v3/helicopter.html",
+    "category": "flight",
+    "dims": [
+      7.573047860045863,
+      3.0960778179764747,
+      9.407530118074607
+    ],
+    "sourceTriangles": 165849,
+    "lod": [
+      18937,
+      1010,
+      119
+    ]
+  },
+  {
+    "id": "flight/v4/fighter.html",
+    "category": "flight",
+    "dims": [
+      10.643050873389601,
+      4.7602689325809475,
+      15.8
+    ],
+    "sourceTriangles": 26040,
+    "lod": [
+      12567,
+      1184,
+      163
+    ]
+  },
+  {
+    "id": "flight/v5/b2.html",
+    "category": "flight",
+    "dims": [
+      52.400001525878906,
+      6.624989557266247,
+      30.65
+    ],
+    "sourceTriangles": 102294,
+    "lod": [
+      15539,
+      1017,
+      92
+    ]
+  },
+  {
+    "id": "girlypop/v1/girlypop.html",
+    "category": "girlypop",
+    "dims": [
+      2.1799999999999997,
+      1.86664085149765,
+      4.385173012912274
+    ],
+    "sourceTriangles": 168788,
+    "lod": [
+      18498,
+      1662,
+      159
+    ]
+  },
+  {
+    "id": "girlypop/v2/sakura_roadster.html",
+    "category": "girlypop",
+    "dims": [
+      2.181000002324581,
+      1.8109914064407349,
+      4.445026144495132
+    ],
+    "sourceTriangles": 194774,
+    "lod": [
+      16884,
+      1580,
+      151
+    ]
+  },
+  {
+    "id": "girlypop/v3/y2k_roadster.html",
+    "category": "girlypop",
+    "dims": [
+      2.1700000035762788,
+      1.8900000000000001,
+      4.515120401867305
+    ],
+    "sourceTriangles": 148542,
+    "lod": [
+      17417,
+      651,
+      177
+    ]
+  },
+  {
+    "id": "girlypop/v5/strawberry_roadster.html",
+    "category": "girlypop",
+    "dims": [
+      2.18,
+      1.818361759185791,
+      4.504239832553633
+    ],
+    "sourceTriangles": 169284,
+    "lod": [
+      18361,
+      699,
+      195
+    ]
+  },
+  {
+    "id": "hot-rods/v1/hotrod.html",
+    "category": "hot-rods",
+    "dims": [
+      1.9867961522549389,
+      2.138393024556749,
+      3.660000013321638
+    ],
+    "sourceTriangles": 236636,
+    "lod": [
+      20480,
+      698,
+      301
+    ]
+  },
+  {
+    "id": "hot-rods/v2/ratrod.html",
+    "category": "hot-rods",
+    "dims": [
+      1.9884782031618058,
+      2.071000003814697,
+      3.93100001603365
+    ],
+    "sourceTriangles": 138626,
+    "lod": [
+      16583,
+      979,
+      156
+    ]
+  },
+  {
+    "id": "hot-rods/v3/candy-show-rod.html",
+    "category": "hot-rods",
+    "dims": [
+      1.8059999883174898,
+      2.0151398181915283,
+      3.763600013703108
+    ],
+    "sourceTriangles": 215105,
+    "lod": [
+      13679,
+      821,
+      172
+    ]
+  },
+  {
+    "id": "hot-rods/v4/bonneville.html",
+    "category": "hot-rods",
+    "dims": [
+      1.8296000039577485,
+      1.4440000116825105,
+      4.045619379605836
+    ],
+    "sourceTriangles": 148964,
+    "lod": [
+      17114,
+      1659,
+      233
+    ]
+  },
+  {
+    "id": "hot-rods/v5/gasser.html",
+    "category": "hot-rods",
+    "dims": [
+      1.9314621779412031,
+      2.155050754547119,
+      3.7421999962478876
+    ],
+    "sourceTriangles": 138830,
+    "lod": [
+      19125,
+      892,
+      332
+    ]
+  },
+  {
+    "id": "law/v1/interceptor.html",
+    "category": "law",
+    "dims": [
+      2.440000057220459,
+      2.0120657682418823,
+      9.172169711083205
+    ],
+    "sourceTriangles": 464884,
+    "lod": [
+      15327,
+      1224,
+      210
+    ]
+  },
+  {
+    "id": "law/v2/sheriff_k9.html",
+    "category": "law",
+    "dims": [
+      2.556616374534668,
+      2.1597330113030235,
+      8.410629875466133
+    ],
+    "sourceTriangles": 346588,
+    "lod": [
+      23305,
+      1216,
+      218
+    ]
+  },
+  {
+    "id": "law/v3/swat.html",
+    "category": "law",
+    "dims": [
+      3.6316766341582833,
+      2.137015461921692,
+      9.318163913206966
+    ],
+    "sourceTriangles": 270230,
+    "lod": [
+      23765,
+      1109,
+      175
+    ]
+  },
+  {
+    "id": "law/v4/cruiser.html",
+    "category": "law",
+    "dims": [
+      2.439999976158142,
+      2.6340000000298023,
+      9.809676057812798
+    ],
+    "sourceTriangles": 371490,
+    "lod": [
+      19525,
+      971,
+      217
+    ]
+  },
+  {
+    "id": "law/v5/patrol.html",
+    "category": "law",
+    "dims": [
+      2.400000047683716,
+      1.9250797849523136,
+      9.222169711083206
+    ],
+    "sourceTriangles": 251492,
+    "lod": [
+      17259,
+      1060,
+      191
+    ]
+  },
+  {
+    "id": "leonida-man/v1/leonida_truck.html",
+    "category": "leonida-man",
+    "dims": [
+      2.4900000059604643,
+      2.9989600009053947,
+      5.044431038313586
+    ],
+    "sourceTriangles": 170676,
+    "lod": [
+      17866,
+      824,
+      306
+    ]
+  },
+  {
+    "id": "leonida-man/v2/swamp_mudder.html",
+    "category": "leonida-man",
+    "dims": [
+      3.2810000870227816,
+      3.583799996972084,
+      5.58299999922514
+    ],
+    "sourceTriangles": 222670,
+    "lod": [
+      16575,
+      1769,
+      337
+    ]
+  },
+  {
+    "id": "leonida-man/v3/sheriff.html",
+    "category": "leonida-man",
+    "dims": [
+      2.530000001788139,
+      3.1900000005960467,
+      5.247709552645683
+    ],
+    "sourceTriangles": 188388,
+    "lod": [
+      21966,
+      1549,
+      204
+    ]
+  },
+  {
+    "id": "leonida-man/v4/wasteland.html",
+    "category": "leonida-man",
+    "dims": [
+      2.6300000977516174,
+      3.1356313824653625,
+      5.359999895095825
+    ],
+    "sourceTriangles": 168466,
+    "lod": [
+      19262,
+      1524,
+      207
+    ]
+  },
+  {
+    "id": "leonida-man/v5/monster-truck.html",
+    "category": "leonida-man",
+    "dims": [
+      3.259999976158142,
+      4.601999566704034,
+      5.996999904632569
+    ],
+    "sourceTriangles": 128157,
+    "lod": [
+      22038,
+      1035,
+      156
+    ]
+  },
+  {
+    "id": "low-raiders/v1/hopper.html",
+    "category": "low-raiders",
+    "dims": [
+      2.20876921415329,
+      1.9368180632591248,
+      5.794999996423721
+    ],
+    "sourceTriangles": 242932,
+    "lod": [
+      17064,
+      1287,
+      165
+    ]
+  },
+  {
+    "id": "low-raiders/v2/impala.html",
+    "category": "low-raiders",
+    "dims": [
+      2.500000023841858,
+      2.142000000104308,
+      8.675631811074535
+    ],
+    "sourceTriangles": 235516,
+    "lod": [
+      16746,
+      949,
+      131
+    ]
+  },
+  {
+    "id": "low-raiders/v3/showcar.html",
+    "category": "low-raiders",
+    "dims": [
+      2.500000023841858,
+      1.9119999408721924,
+      8.563489421006407
+    ],
+    "sourceTriangles": 220048,
+    "lod": [
+      21502,
+      1554,
+      225
+    ]
+  },
+  {
+    "id": "low-raiders/v4/street-cruiser.html",
+    "category": "low-raiders",
+    "dims": [
+      3,
+      1.8871328830718994,
+      9.094128904342652
+    ],
+    "sourceTriangles": 251460,
+    "lod": [
+      14119,
+      1002,
+      138
+    ]
+  },
+  {
+    "id": "low-raiders/v5/impala.html",
+    "category": "low-raiders",
+    "dims": [
+      2.2133503222465514,
+      1.9010000228881836,
+      5.398000000298023
+    ],
+    "sourceTriangles": 211122,
+    "lod": [
+      19417,
+      1127,
+      138
+    ]
+  },
+  {
+    "id": "military/v1/tank1.html",
+    "category": "military",
+    "dims": [
+      3.690000057220459,
+      4.754999991059305,
+      9.917000007629394
+    ],
+    "sourceTriangles": 99434,
+    "lod": [
+      19854,
+      1698,
+      337
+    ]
+  },
+  {
+    "id": "military/v2/tank2.html",
+    "category": "military",
+    "dims": [
+      3.759999990463257,
+      5.771999999210237,
+      14.185882930755614
+    ],
+    "sourceTriangles": 172094,
+    "lod": [
+      18248,
+      1011,
+      307
+    ]
+  },
+  {
+    "id": "military/v3/tank3.html",
+    "category": "military",
+    "dims": [
+      3.0799999237060547,
+      5.490000009238721,
+      8.306920623779297
+    ],
+    "sourceTriangles": 77816,
+    "lod": [
+      15633,
+      963,
+      327
+    ]
+  },
+  {
+    "id": "patroit/v1/patriot.html",
+    "category": "patroit",
+    "dims": [
+      2.650000004172325,
+      3.575336280018091,
+      6.712349998563528
+    ],
+    "sourceTriangles": 188219,
+    "lod": [
+      16736,
+      1469,
+      182
+    ]
+  },
+  {
+    "id": "patroit/v2/tactical_truck.html",
+    "category": "patroit",
+    "dims": [
+      2.7000000286102295,
+      3.9388487935066223,
+      6.20199990272522
+    ],
+    "sourceTriangles": 279732,
+    "lod": [
+      17197,
+      914,
+      320
+    ]
+  },
+  {
+    "id": "patroit/v3/patriotic_monster.html",
+    "category": "patroit",
+    "dims": [
+      3.459999990463257,
+      4.82500000178814,
+      6.642499997109175
+    ],
+    "sourceTriangles": 229731,
+    "lod": [
+      18131,
+      1053,
+      207
+    ]
+  },
+  {
+    "id": "patroit/v4/retro-americana.html",
+    "category": "patroit",
+    "dims": [
+      2.6700000762939453,
+      3.6860880255699158,
+      6.290700197219849
+    ],
+    "sourceTriangles": 281484,
+    "lod": [
+      15280,
+      1387,
+      169
+    ]
+  },
+  {
+    "id": "patroit/v5/rerunner.html",
+    "category": "patroit",
+    "dims": [
+      2.73,
+      3.7069501488655807,
+      6.1080000011250375
+    ],
+    "sourceTriangles": 179894,
+    "lod": [
+      18233,
+      1714,
+      283
+    ]
+  },
+  {
+    "id": "pedal/v1/cruiser.html",
+    "category": "pedal",
+    "dims": [
+      0.6915659308433533,
+      1.2778699779510498,
+      1.819897973537445
+    ],
+    "sourceTriangles": 141360,
+    "lod": [
+      16795,
+      410,
+      57
+    ]
+  },
+  {
+    "id": "pedal/v2/bmx.html",
+    "category": "pedal",
+    "dims": [
+      0.7603147029876709,
+      1.2001510167121887,
+      1.4399999809265136
+    ],
+    "sourceTriangles": 196260,
+    "lod": [
+      20360,
+      1063,
+      79
+    ]
+  },
+  {
+    "id": "pedal/v3/cruisers.html",
+    "category": "pedal",
+    "dims": [
+      0.694639999433756,
+      1.272599999716878,
+      1.823987158536911
+    ],
+    "sourceTriangles": 324472,
+    "lod": [
+      19934,
+      1005,
+      211
+    ]
+  },
+  {
+    "id": "pedal/v4/surf_cruisers.html",
+    "category": "pedal",
+    "dims": [
+      0.7696199174523354,
+      1.2830000000000001,
+      2.1330000519752503
+    ],
+    "sourceTriangles": 245080,
+    "lod": [
+      19362,
+      974,
+      160
+    ]
+  },
+  {
+    "id": "pedal/v5/fatbikes.html",
+    "category": "pedal",
+    "dims": [
+      0.7940000295639038,
+      1.3781000000201167,
+      1.8960000109672546
+    ],
+    "sourceTriangles": 141268,
+    "lod": [
+      22704,
+      1683,
+      134
+    ]
+  },
+  {
+    "id": "powerful/v1/zonda.html",
+    "category": "powerful",
+    "dims": [
+      2.5800000476837157,
+      1.7685797214508057,
+      8.238088134012026
+    ],
+    "sourceTriangles": 230117,
+    "lod": [
+      23685,
+      1122,
+      186
+    ]
+  },
+  {
+    "id": "powerful/v2/car2.html",
+    "category": "powerful",
+    "dims": [
+      3.501439223228761,
+      2.2999209741249795,
+      9.874038464527107
+    ],
+    "sourceTriangles": 620750,
+    "lod": [
+      16685,
+      1459,
+      270
+    ]
+  },
+  {
+    "id": "powerful/v3/car3.html",
+    "category": "powerful",
+    "dims": [
+      2.75,
+      1.2034831214254484,
+      5.725425113065988
+    ],
+    "sourceTriangles": 383566,
+    "lod": [
+      16467,
+      1605,
+      245
+    ]
+  },
+  {
+    "id": "powerful/v5/car5.html",
+    "category": "powerful",
+    "dims": [
+      3.654980979459202,
+      1.898178832163451,
+      9.699992781494414
+    ],
+    "sourceTriangles": 602342,
+    "lod": [
+      19570,
+      989,
+      115
+    ]
+  },
+  {
+    "id": "powerful/v6/car6.html",
+    "category": "powerful",
+    "dims": [
+      3.0999999046325684,
+      1.320586465751234,
+      6.199999809265137
+    ],
+    "sourceTriangles": 478998,
+    "lod": [
+      18148,
+      1411,
+      218
+    ]
+  },
+  {
+    "id": "powerful/v7/jesko.html",
+    "category": "powerful",
+    "dims": [
+      3.200000047683716,
+      1.9459892162680625,
+      6
+    ],
+    "sourceTriangles": 132706,
+    "lod": [
+      19235,
+      1763,
+      273
+    ]
+  },
+  {
+    "id": "powerful/v8/bollide.html",
+    "category": "powerful",
+    "dims": [
+      2.017418146133423,
+      1.7310746908187866,
+      5.189523823261261
+    ],
+    "sourceTriangles": 175744,
+    "lod": [
+      22635,
+      1159,
+      230
+    ]
+  },
+  {
+    "id": "powerful/v9/nissian.html",
+    "category": "powerful",
+    "dims": [
+      2.1651761531829834,
+      1.327668377161026,
+      4.566035985946655
+    ],
+    "sourceTriangles": 312113,
+    "lod": [
+      15129,
+      809,
+      230
+    ]
+  },
+  {
+    "id": "race-bikes/v1/racebike.html",
+    "category": "race-bikes",
+    "dims": [
+      0.745000000372529,
+      1.3074739705663607,
+      2.263650361429925
+    ],
+    "sourceTriangles": 190066,
+    "lod": [
+      20080,
+      800,
+      295
+    ]
+  },
+  {
+    "id": "race-bikes/v2/endurance_racer.html",
+    "category": "race-bikes",
+    "dims": [
+      1.8434198655913367,
+      1.6049800547159558,
+      5.291298222410545
+    ],
+    "sourceTriangles": 332450,
+    "lod": [
+      19688,
+      597,
+      50
+    ]
+  },
+  {
+    "id": "race-bikes/v3/superbike.html",
+    "category": "race-bikes",
+    "dims": [
+      1.100000023841858,
+      2.172351360321045,
+      2.1023998475074768
+    ],
+    "sourceTriangles": 420258,
+    "lod": [
+      14707,
+      1048,
+      148
+    ]
+  },
+  {
+    "id": "race-bikes/v4/speedblock.html",
+    "category": "race-bikes",
+    "dims": [
+      0.7240868210792542,
+      1.1975316163152456,
+      2.0500000047683713
+    ],
+    "sourceTriangles": 406218,
+    "lod": [
+      20226,
+      978,
+      278
+    ]
+  },
+  {
+    "id": "race-bikes/v5/tt-racer.html",
+    "category": "race-bikes",
+    "dims": [
+      0.8872365951538086,
+      3.3109675068957127,
+      3.5379164311917872
+    ],
+    "sourceTriangles": 363110,
+    "lod": [
+      15993,
+      1102,
+      330
+    ]
+  },
+  {
+    "id": "retro/v1/retro911.html",
+    "category": "retro",
+    "dims": [
+      2.2796815633773804,
+      1.9381908774375916,
+      4.24199999922514
+    ],
+    "sourceTriangles": 217186,
+    "lod": [
+      16569,
+      1101,
+      185
+    ]
+  },
+  {
+    "id": "retro/v2/safari20.html",
+    "category": "retro",
+    "dims": [
+      1.8166956278681754,
+      2.265355944633484,
+      4.815566639229655
+    ],
+    "sourceTriangles": 219226,
+    "lod": [
+      14232,
+      1426,
+      233
+    ]
+  },
+  {
+    "id": "retro/v3/targa.html",
+    "category": "retro",
+    "dims": [
+      1.7470901299208403,
+      1.294894880056381,
+      4.2738200003613525
+    ],
+    "sourceTriangles": 240936,
+    "lod": [
+      15654,
+      1361,
+      196
+    ]
+  },
+  {
+    "id": "retro/v4/restomod.html",
+    "category": "retro",
+    "dims": [
+      1.914,
+      1.819162905216217,
+      4.318781614303589
+    ],
+    "sourceTriangles": 156966,
+    "lod": [
+      14071,
+      1459,
+      177
+    ]
+  },
+  {
+    "id": "retro/v5/speedster.html",
+    "category": "retro",
+    "dims": [
+      1.8461401766538619,
+      1.7259594202041626,
+      4.49399995803833
+    ],
+    "sourceTriangles": 253158,
+    "lod": [
+      19392,
+      1432,
+      200
+    ]
+  },
+  {
+    "id": "ripped/v1/ripped_shredded.html",
+    "category": "ripped",
+    "dims": [
+      2.2225000026077035,
+      1.9900000095367432,
+      5.299999952316284
+    ],
+    "sourceTriangles": 195074,
+    "lod": [
+      17821,
+      1478,
+      185
+    ]
+  },
+  {
+    "id": "ripped/v2/prostreet79.html",
+    "category": "ripped",
+    "dims": [
+      2.294334888458252,
+      1.7749999940395356,
+      5.5499427318573
+    ],
+    "sourceTriangles": 155516,
+    "lod": [
+      14918,
+      1313,
+      174
+    ]
+  },
+  {
+    "id": "ripped/v3/interceptor.html",
+    "category": "ripped",
+    "dims": [
+      2.370000000745058,
+      2.5004940533638003,
+      5.315928339954776
+    ],
+    "sourceTriangles": 135032,
+    "lod": [
+      18649,
+      1648,
+      235
+    ]
+  },
+  {
+    "id": "ripped/v4/drift-missile.html",
+    "category": "ripped",
+    "dims": [
+      2.2099999976158142,
+      1.8953344225883484,
+      5.309531211853027
+    ],
+    "sourceTriangles": 159068,
+    "lod": [
+      18614,
+      1484,
+      163
+    ]
+  },
+  {
+    "id": "ripped/v5/offroad.html",
+    "category": "ripped",
+    "dims": [
+      2.4399999988079073,
+      2.7006314998865126,
+      5.328808068042299
+    ],
+    "sourceTriangles": 194654,
+    "lod": [
+      16194,
+      934,
+      234
+    ]
+  },
+  {
+    "id": "stock/v1/stockcar27.html",
+    "category": "stock",
+    "dims": [
+      2.160000047683716,
+      1.825799822807312,
+      8.615159665433382
+    ],
+    "sourceTriangles": 289382,
+    "lod": [
+      20699,
+      1046,
+      192
+    ]
+  },
+  {
+    "id": "stock/v2/late_model_23.html",
+    "category": "stock",
+    "dims": [
+      2.5399999976158143,
+      1.810749351978302,
+      7.882990492226235
+    ],
+    "sourceTriangles": 198256,
+    "lod": [
+      22365,
+      1179,
+      264
+    ]
+  },
+  {
+    "id": "stock/v3/stockcar23.html",
+    "category": "stock",
+    "dims": [
+      2.540000023841858,
+      1.905160903930664,
+      8.478718552188322
+    ],
+    "sourceTriangles": 277353,
+    "lod": [
+      18350,
+      1153,
+      190
+    ]
+  },
+  {
+    "id": "stock/v4/modified23.html",
+    "category": "stock",
+    "dims": [
+      2.186117227966573,
+      1.7800000003799796,
+      4.490716457366943
+    ],
+    "sourceTriangles": 247176,
+    "lod": [
+      18482,
+      1229,
+      244
+    ]
+  },
+  {
+    "id": "stock/v5/cupcar23.html",
+    "category": "stock",
+    "dims": [
+      2.140000023841858,
+      1.784999966621399,
+      8.57640485928371
+    ],
+    "sourceTriangles": 254950,
+    "lod": [
+      23995,
+      1160,
+      161
+    ]
+  },
+  {
+    "id": "street-racer/v1/street_racer.html",
+    "category": "street-racer",
+    "dims": [
+      2.9000000953674316,
+      1.798497293740511,
+      5.599999904632568
+    ],
+    "sourceTriangles": 153164,
+    "lod": [
+      19688,
+      1609,
+      120
+    ]
+  },
+  {
+    "id": "street-racer/v2/night_runner.html",
+    "category": "street-racer",
+    "dims": [
+      2.3,
+      1.965380302965641,
+      4.726062267683446
+    ],
+    "sourceTriangles": 187644,
+    "lod": [
+      17262,
+      1142,
+      183
+    ]
+  },
+  {
+    "id": "street-racer/v3/supra_time_attack.html",
+    "category": "street-racer",
+    "dims": [
+      2.2800000000000002,
+      1.9407386416196823,
+      4.786448938548565
+    ],
+    "sourceTriangles": 192194,
+    "lod": [
+      15605,
+      1624,
+      187
+    ]
+  },
+  {
+    "id": "street-racer/v4/drag-coupe.html",
+    "category": "street-racer",
+    "dims": [
+      2.3149064779281616,
+      1.9218931198120117,
+      5.1990017431974405
+    ],
+    "sourceTriangles": 149154,
+    "lod": [
+      21445,
+      859,
+      329
+    ]
+  },
+  {
+    "id": "street-racer/v5/tuner.html",
+    "category": "street-racer",
+    "dims": [
+      2.5999999761581423,
+      1.8408594450354576,
+      4.970000013411045
+    ],
+    "sourceTriangles": 107984,
+    "lod": [
+      19166,
+      1146,
+      198
+    ]
+  },
+  {
+    "id": "swamp-style/v1/swamp_truck.html",
+    "category": "swamp-style",
+    "dims": [
+      2.860000026226044,
+      3.717402880191803,
+      5.445000171661377
+    ],
+    "sourceTriangles": 173988,
+    "lod": [
+      22652,
+      927,
+      148
+    ]
+  },
+  {
+    "id": "swamp-style/v2/bayou_airboat.html",
+    "category": "swamp-style",
+    "dims": [
+      2.9200000047683714,
+      4.273606240749359,
+      5.953999996185303
+    ],
+    "sourceTriangles": 202624,
+    "lod": [
+      14952,
+      895,
+      324
+    ]
+  },
+  {
+    "id": "swamp-style/v3/swamp_rescue.html",
+    "category": "swamp-style",
+    "dims": [
+      3.030000000298023,
+      4.513501558005809,
+      6.413373404225165
+    ],
+    "sourceTriangles": 279494,
+    "lod": [
+      22585,
+      1112,
+      242
+    ]
+  },
+  {
+    "id": "swamp-style/v4/mudbogger.html",
+    "category": "swamp-style",
+    "dims": [
+      3.059999997317791,
+      4.118597733730077,
+      5.264868487775563
+    ],
+    "sourceTriangles": 215774,
+    "lod": [
+      21062,
+      1232,
+      182
+    ]
+  },
+  {
+    "id": "swamp-style/v5/swamp_rig.html",
+    "category": "swamp-style",
+    "dims": [
+      2.900000014305115,
+      4.319906771183014,
+      6.383000103831291
+    ],
+    "sourceTriangles": 311522,
+    "lod": [
+      22779,
+      1065,
+      214
+    ]
+  },
+  {
+    "id": "throwback/v1/surf-cruiser.html",
+    "category": "throwback",
+    "dims": [
+      2.500000023841858,
+      2.520807147026062,
+      8.665631815395871
+    ],
+    "sourceTriangles": 194018,
+    "lod": [
+      22458,
+      1636,
+      328
+    ]
+  },
+  {
+    "id": "throwback/v2/derby.html",
+    "category": "throwback",
+    "dims": [
+      2.144939422607422,
+      2.0406418442726135,
+      5.630000095367432
+    ],
+    "sourceTriangles": 205968,
+    "lod": [
+      22917,
+      1317,
+      194
+    ]
+  },
+  {
+    "id": "throwback/v3/wagon.html",
+    "category": "throwback",
+    "dims": [
+      2.399999995529652,
+      2.071003258228302,
+      5.647500000223518
+    ],
+    "sourceTriangles": 209428,
+    "lod": [
+      18139,
+      1215,
+      136
+    ]
+  },
+  {
+    "id": "throwback/v4/safari.html",
+    "category": "throwback",
+    "dims": [
+      2.350000005066395,
+      2.374964792728424,
+      5.488000000916421
+    ],
+    "sourceTriangles": 305619,
+    "lod": [
+      19279,
+      1437,
+      221
+    ]
+  },
+  {
+    "id": "throwback/v5/wagon.html",
+    "category": "throwback",
+    "dims": [
+      2.4100000017881396,
+      2.4544999998509884,
+      5.545000002980232
+    ],
+    "sourceTriangles": 355866,
+    "lod": [
+      19903,
+      1642,
+      176
+    ]
+  },
+  {
+    "id": "topper/v1/new.html",
+    "category": "topper",
+    "dims": [
+      2.94,
+      3.10550457239151,
+      10.421436655716393
+    ],
+    "sourceTriangles": 273808,
+    "lod": [
+      16508,
+      1358,
+      231
+    ]
+  },
+  {
+    "id": "topper/v2/overland.html",
+    "category": "topper",
+    "dims": [
+      2.739999994635582,
+      3.033214929327369,
+      7.596237112060793
+    ],
+    "sourceTriangles": 298212,
+    "lod": [
+      15785,
+      1430,
+      206
+    ]
+  },
+  {
+    "id": "topper/v3/arctic_truck.html",
+    "category": "topper",
+    "dims": [
+      2.819999952316284,
+      3.3358582246303556,
+      10.57020835160167
+    ],
+    "sourceTriangles": 242148,
+    "lod": [
+      21108,
+      1397,
+      193
+    ]
+  },
+  {
+    "id": "topper/v4/field-service.html",
+    "category": "topper",
+    "dims": [
+      3.200000047683716,
+      2.9861930499598386,
+      12.415172647442475
+    ],
+    "sourceTriangles": 479093,
+    "lod": [
+      16450,
+      920,
+      161
+    ]
+  },
+  {
+    "id": "topper/v5/desert_chase.html",
+    "category": "topper",
+    "dims": [
+      3.04,
+      3.2595054507255554,
+      9.904142845903424
+    ],
+    "sourceTriangles": 288752,
+    "lod": [
+      22834,
+      1537,
+      200
+    ]
+  },
+  {
+    "id": "trains/v1/bullet.html",
+    "category": "trains",
+    "dims": [
+      3.4100000858306885,
+      4.428995894022419,
+      25
+    ],
+    "sourceTriangles": 114284,
+    "lod": [
+      19790,
+      1499,
+      42
+    ]
+  },
+  {
+    "id": "trains/v1/bullet.html#coach",
+    "category": "trains",
+    "dims": [
+      3.4100000858306885,
+      4.295999780297279,
+      25
+    ],
+    "sourceTriangles": 122372,
+    "lod": [
+      21700,
+      1516,
+      42
+    ]
+  },
+  {
+    "id": "trains/v2/goods.html",
+    "category": "trains",
+    "dims": [
+      3.240000009536743,
+      4.853245183825493,
+      21.423999786376953
+    ],
+    "sourceTriangles": 54244,
+    "lod": [
+      12969,
+      737,
+      208
+    ]
+  },
+  {
+    "id": "trains/v2/goods.html#coach",
+    "category": "trains",
+    "dims": [
+      3.240000009536743,
+      4.342000171542168,
+      15.539999961853027
+    ],
+    "sourceTriangles": 15692,
+    "lod": [
+      3751,
+      537,
+      132
+    ]
+  },
+  {
+    "id": "trains/v3/metro.html",
+    "category": "trains",
+    "dims": [
+      2.880000114440918,
+      4.831999897956848,
+      17
+    ],
+    "sourceTriangles": 43156,
+    "lod": [
+      7013,
+      1206,
+      155
+    ]
+  },
+  {
+    "id": "trains/v3/metro.html#coach",
+    "category": "trains",
+    "dims": [
+      2.916000008583069,
+      4.831999897956848,
+      17.140000343322754
+    ],
+    "sourceTriangles": 73020,
+    "lod": [
+      12538,
+      1524,
+      207
+    ]
+  },
+  {
+    "id": "trains/v4/indian.html",
+    "category": "trains",
+    "dims": [
+      3.4039998054504395,
+      5.050000190734863,
+      22.520000457763672
+    ],
+    "sourceTriangles": 33476,
+    "lod": [
+      3571,
+      488,
+      187
+    ]
+  },
+  {
+    "id": "trains/v4/indian.html#coach",
+    "category": "trains",
+    "dims": [
+      3.4039998054504395,
+      5.075000166893005,
+      22.520000457763672
+    ],
+    "sourceTriangles": 31792,
+    "lod": [
+      2904,
+      458,
+      142
+    ]
+  },
+  {
+    "id": "ultra-luxe/v1/saloon.html",
+    "category": "ultra-luxe",
+    "dims": [
+      2.5599999999999996,
+      2.165044069290161,
+      5.950993259482086
+    ],
+    "sourceTriangles": 179051,
+    "lod": [
+      13749,
+      1282,
+      207
+    ]
+  },
+  {
+    "id": "ultra-luxe/v2/drophead.html",
+    "category": "ultra-luxe",
+    "dims": [
+      2.5199999999999996,
+      1.5428459144357294,
+      5.657000000052154
+    ],
+    "sourceTriangles": 222058,
+    "lod": [
+      23616,
+      1231,
+      197
+    ]
+  },
+  {
+    "id": "ultra-luxe/v3/phantom.html",
+    "category": "ultra-luxe",
+    "dims": [
+      2.541916312658967,
+      2.1480878591537476,
+      5.885506565116493
+    ],
+    "sourceTriangles": 206894,
+    "lod": [
+      23068,
+      1198,
+      176
+    ]
+  },
+  {
+    "id": "ultra-luxe/v4/shooting-brake.html",
+    "category": "ultra-luxe",
+    "dims": [
+      2.4716262817382812,
+      2.262147009372711,
+      6.018033036688241
+    ],
+    "sourceTriangles": 255236,
+    "lod": [
+      15750,
+      1683,
+      234
+    ]
+  },
+  {
+    "id": "ultra-luxe/v5/state_limo.html",
+    "category": "ultra-luxe",
+    "dims": [
+      2.5891552133119786,
+      2.176934242248535,
+      6.88400063708052
+    ],
+    "sourceTriangles": 258122,
+    "lod": [
+      15345,
+      1523,
+      194
+    ]
+  }
+]

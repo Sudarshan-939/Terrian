@@ -2,6 +2,7 @@ import * as T from "three";
 import { scene, groundAt, wAt, allRoads, fields, polyDist, UNITS_PER_KM } from "./terrain.js";
 import { part } from "./materials.js";
 import { board, stats } from "./world/details.js";
+import {railModel,staticCatalogueMesh} from "./vehicleCatalogue.js";
 
 // Each alignment has a monotone survey axis. Constant portions are platform straights.
 // Shared points drive the deck, sleepers, rails, stop positions, trains and atlas.
@@ -388,6 +389,8 @@ function platform(l, p, reserve) {
 function train(l, side, start) {
   const cars = [];
   for (let j = 0; j < 5; j++) {
+    const model=railModel(l.mainline,side,j>0&&j<4), imported=staticCatalogueMesh(model,.718,.228,.228,'mid');
+    if(imported){imported.userData.catalogueRailLift=.043;scene.add(imported);cars.push(imported);continue;}
     const parts = [];
     function piece(x, y, z, w, h, d, color) {
       parts.push([x, y, z, w, h, d, color]);
@@ -449,7 +452,7 @@ export function runRail(dt) {
         tr.x = q.x;
         tr.z = q.z;
       }
-      m.position.set(q.x, q.y, q.z);
+      m.position.set(q.x, q.y+(m.userData.catalogueRailLift||0), q.z);
       m.rotation.set(p.pitch, p.a, 0, "YXZ");
     });
   }

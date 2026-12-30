@@ -6,6 +6,7 @@ import { player, playerRoad } from "./drive.js";
 import { vehicleDeckHeight } from "./world/roadDeck.js";
 import { scale } from "./config.js";
 import { trafficSystem } from "./world/mobility.js";
+import {assignRoadCatalogue} from "./vehicleCatalogue.js";
 import { palmAt, plantPalms } from "./world/palm.js";
 import * as T from "three";
 import { allRoads, roads, wAt, groundAt, scene, street, uniforms } from "./terrain.js";
@@ -362,6 +363,9 @@ export function routes(clear) {
   joinRoadGroups(roads,allRoads);
   buildUtilityPoles();
   traffic = trafficSystem(roads, cars, walkers);
+  const assignment=assignRoadCatalogue(traffic.agents);
+  stats.catalogueRoadModels=assignment.assigned;
+  if(assignment.missing.length)console.warn("Catalogue traffic assignment incomplete",assignment.missing);
   stats.vehicles = cars.filter((a) => !a.inactive).length;
   stats.pedestrians = walkers.filter((a) => !a.inactive).length;
 }

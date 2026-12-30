@@ -3,6 +3,7 @@ import * as T from 'three'
 import {simulation,N} from './water_sim.js'
 import {point,site} from './valley.js'
 import {hero} from './locomotion.js'
+import {boatModel,staticCatalogueMesh} from './vehicleCatalogue.js'
 
 // Small open motor launch. Local bow is +Z. Sample four waterline points
 // against the same wave spectrum as the sea instead of animating the hull.
@@ -18,6 +19,8 @@ function launch(scene,U,index,route){
     boat.add(mesh)
     return mesh
   }
+  const imported=staticCatalogueMesh(boatModel(route.x||0),.67,.216,.23,'mid');
+  if(imported){imported.position.y=-.038;imported.layers.enable(4);boat.add(imported);}else{
   const hull=new T.CylinderGeometry(1,.69,.112,32)
   const p=hull.attributes.position
   for(let i=0;i<p.count;i++){
@@ -31,6 +34,7 @@ function launch(scene,U,index,route){
   part(new T.BoxGeometry(.155,.072,.095),0xf1ece0,0,.132,.065)
   part(new T.BoxGeometry(.152,.067,.009),0x284151,0,.19,.085).rotation.x=-.39
   part(new T.BoxGeometry(.059,.126,.074),0x24272c,0,.058,-.313)
+  }
   const field=U.field.value.image.data
   function level(x,z,t){
     let sum=0

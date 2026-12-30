@@ -3,3 +3,8 @@
 /Terrian-realistic.html
 /validation/
 /node_modules/
+
+# Vehicle import intermediates and local preview evidence
+/vehicle-import*/
+/vehicle-preview-*.html
+/vehicle-preview-*.png
