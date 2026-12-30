@@ -1,6 +1,8 @@
+import {strandDunes} from './world/dunes.js'
+export let duneStats
 import {bench,border} from './world/gardens.js'
 import { palmAt } from "./world/palm.js";
-import { sandy, gradeLot } from "./terrain.js";
+import { sandy, gradeLot, formDivide } from "./terrain.js";
 import { identify, treeAt, hash } from "./world/details.js";
 import { streetscape } from "./world/furniture.js";
 import {
@@ -202,11 +204,13 @@ function place(id, x, z, r, a = 0, di = 0, air = false) {
   if (typeof id === "number") build(id, p);
   return p;
 }
+const hillside=[];
 function filler(x, z, r) {
   if (!clear(x, z, r)) return;
   const y = groundAt(x, z),
     h = r * (1.6 + rand() * 1.5);
-  treeAt(x, z, h, y);
+  if(x< -118)hillside.push({x,z,h});
+  else treeAt(x,z,h,y);
 }
 export function populate() {
   forbidden = [...zones, ...circles.map((c) => ({ ...c, r: 2.35 }))];
@@ -440,6 +444,17 @@ export function populate() {
         else border(x,y,z,t)
       }
   }
+  formDivide(lots);
+  for(const {x,z,h} of hillside){
+    const y=groundAt(x,z);
+    const steep=Math.hypot(groundAt(x+.32,z)-groundAt(x-.32,z),groundAt(x,z+.32)-groundAt(x,z-.32))/.64;
+    // Keep forest in sheltered gullies. Thin the crown line on bare rock.
+    const exposure=Math.min(1,Math.max(0,(steep-.46)*1.9,(y-6.7)*.23));
+    if(exposure>0 && hash(23*x+7*z)<exposure*.94)continue;
+    treeAt(x,z,h*(1-.38*exposure),y);
+  }
+  hillside.length=0;
+  duneStats=strandDunes({groundAt,wAt,sandy,clear,hash,part,palmAt})
   streetscape(roads, clear);
   for (const [id, label] of [
     [7, "Hospital"],

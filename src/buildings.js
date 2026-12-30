@@ -1,3 +1,4 @@
+import {strandHotel} from './buildings/strand.js'
 import {streetFront} from './buildings/district.js'
 import {displayBay} from './buildings/retail.js';
 import { skyline } from "./buildings/skyline.js";
@@ -704,6 +705,10 @@ export function build(id, lot) {
       row(5, (u) => cyl(white, u, 0.78, 0, 0.11, 0.46));
       break;
     case 69:
+      if(lot.di===3){
+        lot.hotelFloors=strandHotel(lot,b,hall)
+        break
+      }
       for (let i = 0; i < 4; i++)
         hall(0, i * -0.14, 1.74 - i * 0.17, 1.56 - i * 0.24, h / 4, white, i * (h / 4 + 0.04));
       break;

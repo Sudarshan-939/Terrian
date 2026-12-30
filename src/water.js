@@ -208,7 +208,16 @@ export function waterMaterial(U,data,width,height,mw,mh) {
           sky=mix(sky,texture2D(waterImage,st).rgb,1.-smoothstep(.43,.5,edge));
         }
         col=mix(col,sky,F)+vec3(8.,6.5,4.5)*pow(max(dot(R,sun),0.),500.)*(1.-dark);
-        float foam=wake.y+.25*wake.z+1.-smoothstep(.5,.85,vJ)+.8*(1.-smoothstep(0.,.08,depth));
+        // Calm banks do not break like an exposed surf beach. Use exposure
+        // from the terrain atlas, keeping wake and whitecap energy separate.
+        float foam=wake.y+.25*wake.z+1.-smoothstep(.5,.85,vJ);
+        if(depth<.10 && dist<45.){
+          float surf=smoothstep(.20,.85,s.g);
+          float runup=.5+.5*snoise(vW.xz*2.4+uT*.16);
+          float band=mix(.028,.10,surf)*(.65+.35*runup);
+          float shore=(1.-smoothstep(0.,band,depth))*mix(.22,.88,surf);
+          foam+=shore*(.55+.55*runup);
+        }
         foam*=froth;
         if(foam>.001 && dist<45.){
           float tx=.5+.35*snoise(p*2.2+uT*.25)+.25*snoise(p*6.);

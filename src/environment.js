@@ -1,4 +1,5 @@
 // Shared by the sky, shadows, surface shader, post-processing and launch.
+import {touchEnabled} from './touchControls.js'
 import {Vector3} from 'three'
 export const light={value:new Vector3(-225,86,-150)}
 export function settings(U,setScale){
@@ -6,7 +7,7 @@ export function settings(U,setScale){
   const options=document.createElement('select')
   options.setAttribute('aria-label','Graphics preset')
   for(const name of ['Low','Medium','High','Ultra'])options.add(new Option(name))
-  options.value='High'
+  options.value=touchEnabled()?'Low':'High'
   options.onchange=()=>setScale([.68,.84,1,1.15][options.selectedIndex])
   root.append('Graphics ',options)
   const waves=U.uW.value.map(v=>v.clone())

@@ -1,3 +1,4 @@
+import {installTouchControls} from './touchControls.js'
 import {developer,hero,place,turn,zoom,swap,follow,switchRide} from './play.js'
 import { player, enter, drive } from "./drive.js";
 import { traffic } from "./roads.js";
@@ -20,7 +21,8 @@ export let flight;
 let
   yaw = 0,
   pitch = 0;
-const keys = new Set(),
+const keys = new Set(), touchKeys = new Set(),
+  combinedKeys = {has: key => keys.has(key) || touchKeys.has(key)},
   forward = new V(),
   side = new V(),
   up = new V(0, 1, 0);
@@ -152,9 +154,11 @@ addEventListener("keydown", (e) => {
   if(!developer && !droneView && e.code==='KeyQ'&&!e.repeat)swap();
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
-addEventListener("blur", () => keys.clear());
+addEventListener("blur", () => {keys.clear();touchInput?.reset()});
+let lastTouch=-Infinity;
+canvas.addEventListener("pointerdown",e=>{lastTouch=e.pointerType==="mouse"?-Infinity:performance.now()});
 canvas.addEventListener("click", () => {
-  if (human) canvas.requestPointerLock()?.catch(() => {});
+  if (human && performance.now()-lastTouch>700 ) canvas.requestPointerLock()?.catch(() => {});
 });
 addEventListener("mousemove", (e) => {
   if (human && document.pointerLockElement === canvas && !flight) {
@@ -173,6 +177,7 @@ controls.target.set(5, 3, 2);
 controls.update();
 const walkHelp='WASD Move · Shift Sprint · Alt Walk · C Crouch · Space Jump · F Drive · Q Shoulder · V Drone · Click to look';
 const droneHelp='Drag Orbit · Scroll Zoom · WASD Pan · Q E Altitude · Shift Boost · V Walk';
+let touchInput;
 function syncGameplayMode(){
   const mode=droneView?'drone':player.active?'drive':'human';
   for(const id of ['drone','human','drive']){
@@ -183,6 +188,7 @@ function syncGameplayMode(){
   document.querySelector('footer').textContent=droneView?droneHelp:player.active
     ?'W Accelerate · S Brake / Reverse · A D Steer · F Exit · V Drone (stop first)'
     :walkHelp;
+  touchInput?.sync();
 }
 function setGameplayDrone(enabled){
   if(developer || droneView===enabled)return true;
@@ -231,6 +237,7 @@ export function beginPlay(){
     else if(player.active)toggle();
   };
   drone.onclick=()=>setGameplayDrone(true);
+  touchInput=installTouchControls({canvas,touchKeys,mode:()=>droneView?'drone':player.active?'drive':'walk',look:turn,shoulder:swap,zoom});
   syncGameplayMode();
   canvas.addEventListener('wheel',e=>{if(!droneView)zoom(e.deltaY)},{passive:true});
   place(5,2);
@@ -238,9 +245,9 @@ export function beginPlay(){
   follow(camera,keys,0);
 }
 export function update(dt) {
-  if(!developer&&!droneView){follow(camera,keys,dt);return;}
+  if(!developer&&!droneView){follow(camera,combinedKeys,dt);return;}
   if (player.active) {
-    drive(dt, keys, camera, traffic);
+    drive(dt, combinedKeys, camera, traffic);
     return;
   }
   const p = camera.position;
@@ -267,9 +274,9 @@ export function update(dt) {
   camera.getWorldDirection(forward);
   forward.y = 0;
   forward.normalize();
-  const axis = (a, b) => Number(keys.has("Key" + a)) - Number(keys.has("Key" + b));
+  const axis = (a, b) => Number(combinedKeys.has("Key" + a)) - Number(combinedKeys.has("Key" + b));
   const speed =
-    (human ? 0.84 : Math.max(4, p.y * 0.65)) * dt * (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 3 : 1);
+    (human ? 0.84 : Math.max(4, p.y * 0.65)) * dt * (combinedKeys.has("ShiftLeft") || combinedKeys.has("ShiftRight") ? 3 : 1);
   side
     .crossVectors(forward, up)
     .multiplyScalar(axis("D", "A"))

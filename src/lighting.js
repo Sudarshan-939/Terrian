@@ -2,7 +2,8 @@ import {grade} from './grade.js'
 import {updateWeather} from "./weather.js";
 import {climate,skySample} from './photo.js';
 import * as T from "three";
-import { scene, renderer, sun, uniforms, lights } from "./terrain.js";
+import {site} from "./valley.js";
+import { harbourWeight, scene, renderer, sun, uniforms, lights } from "./terrain.js";
 import { mats } from "./materials.js";
 import { lamps } from "./world/details.js";
 import { LAMP_KEYS, LAMP_HEIGHT, LAMP_POOL, LAMP_WARM } from "./world/streetlights.js";
@@ -115,7 +116,15 @@ export function lighting(camera, dt) {
   sun.intensity = (grade.sun*(1-d)+.15*d)*(1-storm*.83);
   hemi.intensity = grade.fill*(1-d)+.19*d + .2*storm;
   sun.color.set(0xffe5bf).lerp(night, d);
-  renderer.toneMappingExposure = grade.exposure*(1-d)*(1-.36*T.MathUtils.smoothstep(camera.position.y,4,24)+.42*T.MathUtils.smoothstep(camera.position.y,45,165))
+  // Adapt the daylight exposure to enclosure and reflected sky. Crossfade
+  // over the approaches and fade to the normal aerial grade with altitude.
+  const {x,y,z}=camera.position
+  const ravine=1-T.MathUtils.smoothstep(Math.hypot(x-site.x,z-site.z),6,13)
+  const low=1-T.MathUtils.smoothstep(y,5,15)
+  // The upper stream catches open sky above the sheltered basin.
+  const plateau=T.MathUtils.smoothstep(y,1.5,2.4)*(1-T.MathUtils.smoothstep(Math.hypot(x-site.x,z-site.z),2,4))
+  const ev=low*((.86-.37*plateau)*ravine-1.09*harbourWeight(x,z))*(1-.65*storm)
+  renderer.toneMappingExposure = grade.exposure*Math.pow(2,ev)*(1-d)*(1-.36*T.MathUtils.smoothstep(camera.position.y,4,24)+.42*T.MathUtils.smoothstep(camera.position.y,45,165))
     *(1-.11*climate.mist.value-.06*climate.rain.value)+grade.night*d;
   // At map scale keep the entire coastline legible from above the haze layer.
   scene.fog.density = uniforms.fog.value = (grade.haze + storm*.026) / (1 + Math.pow(Math.max(0,camera.position.y) / 128, 1.8));

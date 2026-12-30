@@ -9,13 +9,20 @@ export function sculpt(height,water,zones,colors,forest,dune,n,m,w,h){
       const f=Math.min(1,5-a,v+3.4,7-v)
       if(f<=0)continue
       const pool=Math.hypot((u-.18*Math.sin(v*2))*.89,(v-1.54)*1.12)-2.08+noise
-      const channel=Math.abs(u-.53*Math.sin(v*1.4))-.82
-      const d=v>2?Math.min(pool,channel):pool
+      // Blend the cut banks at the outlet instead of joining two straight
+      // shorelines at a corner. Never lift the surveyed channel bed.
+      const channel=Math.abs(u-.53*Math.sin(v*1.4))-.82-.12*(1+Math.sin(4*v+u*3))
+      const blend=Math.max(0,.83-Math.abs(pool-channel))
+      const d=v>2?Math.min(pool,channel)-blend*blend/(4*.83):pool
       let y
       if(v<0)y=(a<.7&&v> -1.89?1.49:1.82+noise)+.25*Math.max(0,-v-1.9)
       else {
         y=Math.min(.29+noise,Math.max(-.81,.48*d))
         if(v<1.6)y+=Math.min(1,Math.max(0,(a-.8)*.8))*Math.pow(1-v/1.6,2)*1.93
+        // A broken talus apron joins the flanks to the cliff. Fade out
+        // before the central fall line and the downstream walking bank.
+        const shoulder=Math.max(0,1-Math.abs(a-2.06)/1.12)
+        y+=shoulder*shoulder*Math.max(0,1-v/2.23)*(.67+.19*Math.sin(u*6+v*3))
         if(v>3)y=Math.min(y,height[k])
       }
       height[k]+=(y-height[k])*f*f*(3-2*f)

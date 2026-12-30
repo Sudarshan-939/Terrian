@@ -1,3 +1,5 @@
+import {captureNetwork} from './capture-network.mjs'
+import {exposeSurvey,survey} from "./shoreline-audit.mjs"
 import {chromium} from 'playwright-core'
 import {browserOptions} from './browser-options.mjs'
 import {writeFile} from 'node:fs/promises'
@@ -17,24 +19,11 @@ try{
    await route.fulfill({response,body:src})
  })
  page.setDefaultTimeout(600000)
- if(process.argv[2])await page.addInitScript(()=>{
- const send=Worker.prototype.postMessage
- Worker.prototype.postMessage=function(data,...rest){
-   if(data.network){
-     const locks=new Map()
-     window.network=JSON.stringify(data,(key,value)=>{
-       if(key==='lock' && value){
-         if(!locks.has(value)) locks.set(value,locks.size)
-         return locks.get(value)
-       }
-       return ArrayBuffer.isView(value)?Array.from(value):value
-     })
-   }
-   return send.call(this,data,...rest)
- }
-})
+ if(process.argv[2])await captureNetwork(page)
+ if(process.env.SHORE_AUDIT)await exposeSurvey(page)
  await page.goto((process.env.TERRIAN_PREVIEW_URL||'http://127.0.0.1:8027/?local'))
  await page.waitForSelector('#ready',{state:'attached'})
+ if(process.env.SHORE_AUDIT)await writeFile(process.env.SHORE_AUDIT,JSON.stringify(await survey(page),null,2))
  if(process.argv[2])await writeFile(process.argv[2],await page.evaluate(()=>window.network))
 const report=await page.evaluate(async()=>{
 const {roads,groundAt}=await import('/src/terrain.js');const {footHeight,vehicleHeight}=await import('/src/roads.js');const {sampleRoadDeck,closestRoadDeck,ROAD_TOP}=await import('/src/world/roadDeck.js');const {allRoads}=await import('/src/terrain.js');const {lots}=await import('/src/fillers.js');

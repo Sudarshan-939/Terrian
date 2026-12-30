@@ -62,11 +62,13 @@ export function grain(kind) {
   cache.set(kind, maps);
   return maps;
 }
-export function groundFinish(map) {
+export function groundFinish(map, upland=false) {
   const m = new T.MeshStandardMaterial({ vertexColors: true, map, roughness: 0.93 });
   m.onBeforeCompile = (s) => {
+    if(upland)s.uniforms.outcrop={value:scans.rock_face_03.map};
     for (const kind of ["grass", "sand"]) s.uniforms[kind] = { value: (kind==="grass"?scans.leafy_grass:scans.coast_sand_01).map };
     s.fragmentShader =
+      (upland?"uniform sampler2D outcrop;\n":"")+
       "uniform sampler2D grass, sand;\n" +
       s.fragmentShader.replace(
         "#include <map_fragment>",
@@ -79,6 +81,17 @@ export function groundFinish(map) {
       vec3 dune=texture2D(sand,vMapUv*12.).rgb*vec3(3.,3.7,4.55);
       albedo=mix(albedo,turf,smoothstep(.008,.05,vColor.g-vColor.r));
       albedo=mix(albedo,dune,smoothstep(.06,.20,vColor.r-vColor.b));
+      ${upland?`
+      // Project stone in world space, keeping the steep sides free of UV stretch.
+      vec3 face=abs(normalize(cross(dFdx(bed),dFdy(bed))));
+      float reveal=(1.-smoothstep(-165.,-118.,bed.x))*smoothstep(1.,4.,bed.y)
+         *max(1.-smoothstep(.74,.94,face.y),smoothstep(7.5,11.,bed.y));
+      if(reveal>.001){
+        vec3 w=face*face;w*=w;w/=dot(w,vec3(1.));
+        vec3 p=bed*vec3(.27,.38,.27);
+        vec3 stone=texture2D(outcrop,p.zy).rgb*w.x+texture2D(outcrop,p.xz).rgb*w.y+texture2D(outcrop,p.xy).rgb*w.z;
+        albedo=mix(albedo,stone*vec3(3.3,3.0,3.0),reveal);
+      }`:""}
       diffuseColor.rgb*=albedo;`,
       );
   };

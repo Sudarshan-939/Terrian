@@ -149,23 +149,40 @@ export function banks(scene,bed,tree,part){
       vec3 q=bed*1.7;
       vec3 rgb=w.x*texture2D(stoneTex,q.zy).rgb+w.y*texture2D(stoneTex,q.xz).rgb+w.z*texture2D(stoneTex,q.xy).rgb;
       float moss=smoothstep(.08,.7,axis.y+.36*snoise(bed.xz*8.));
-      diffuseColor.rgb*=mix(rgb*.55,rgb*vec3(.31,.43,.16),moss);
+      diffuseColor.rgb*=mix(rgb*.68,rgb*vec3(.39,.54,.23),moss);
     `).replace('#include <roughnessmap_fragment>',`
       #include <roughnessmap_fragment>
       roughnessFactor*=.46+.54*texture2D(stoneRough,q.xy).r;
     `)
   }
   wetSurface(stone)
-  const rocks=new T.InstancedMesh(geo,stone,200)
-  const o=new T.Object3D()
+  const rocks=new T.InstancedMesh(geo,stone,300)
+  const o=new T.Object3D(),sample=new T.Vector3()
   let count=0
   function rock(u,v,y,w,h,d){
     const [x,z]=point(u,v)
     o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(.1*rand(),(rand()-.5)*.45,.18*rand()-.09)
     o.updateMatrix()
+    // Test transformed vertices once during construction. A centre probe
+    // alone cannot distinguish a shelf on a slope from a floating stone.
+    const shade=.65+.64*rand()
+    let low=Infinity,high=-Infinity
+    for(let i=0;i<p.count;i++){
+      sample.fromBufferAttribute(p,i).applyMatrix4(o.matrix)
+      const gap=sample.y-bed(sample.x,sample.z)
+      low=Math.min(low,gap)
+      high=Math.max(high,gap)
+      if(low<-.012 && high>.002)break
+    }
+    if(high<=.002)return
+    if(low>-.012){
+      y-=low+.012
+      o.position.y=y
+      o.updateMatrix()
+    }
     rocks.setMatrixAt(count,o.matrix)
     if(w>.12)solids.insert(x,y,z,w*1.42,h*1.66,d*1.42,o.rotation.y)
-    rocks.setColorAt(count++,new T.Color(0xc8c5b9).multiplyScalar((.65+.64*rand())*(y<.08?.55:1)))
+    rocks.setColorAt(count++,new T.Color(0xc8c5b9).multiplyScalar(shade*(y<.08?.55:1)))
   }
   // One folded escarpment. The rock continues under the feeder, so
   // looking across the lip cannot expose the gap to the coarse heightfield.
@@ -202,6 +219,26 @@ export function banks(scene,bed,tree,part){
     const y=bed(...point(u,v)),w=.045+.23*rand()**2
     rock(u,v,y,w,w*(.45+rand()*.56),w*.84)
   }
+  // Low, partially buried strata support the flanks, with small scree
+  // lodged in the gaps. Keep the original seeded tree distribution.
+  const saved=seed
+  for(const side of [-1,1])for(let i=0;i<42;i++){
+    const u=side*(1.32+rand()*1.42),v=.17+rand()*1.57
+    const y=bed(...point(u,v)),w=.058+.29*rand()**2
+    if(y<-.04||y>1.79)continue
+    rock(u,v,y-w*.075,w,w*(.37+.25*rand()),w*.93)
+  }
+  // Split vertical buttresses carry the horizontal shelves into the bed.
+  // Sample the downhill toe, so neither side of an outcrop hangs in air.
+  for(const sign of [-1,1])for(let i=0;i<6;i++){
+    const u=sign*(1.05+i*.214),v=.61+.14*Math.cos(i*1.8+sign)
+    const foot=bed(...point(u,v+.36))
+    const crest=1.47-.105*i+.16*Math.sin(i*1.6+sign)
+    const h=Math.max(.19,(crest-foot)*.61)
+    rock(u,v,foot+.71*h,.245+rand()*.1,h,.43+rand()*.094)
+  }
+  seed=saved
+  rocks.name='Cedar talus'
   rocks.count=count;rocks.castShadow=rocks.receiveShadow=true;rocks.layers.enable(4)
   scene.add(rocks)
   for(let i=0;i<68;i++){
@@ -210,13 +247,49 @@ export function banks(scene,bed,tree,part){
     if(y>.13)tree(x,z,.58+rand()*1.42,y,rand())
   }
 
-  // Clumps grow above the wet line. Avoid the player's arrival spot.
-  for(let i=0;i<430;i++){
-    const a=rand()*6.283,r=2.22+rand()*1.32
-    const [x,z]=point(r*Math.cos(a),1.67+r*.88*Math.sin(a))
+  sedges(scene,bed,rand)
+}
+
+// One opaque, frustum-culled batch. Bend each blade toward its own tip
+// and bury the root in the actual terrain triangle, even on a steep bank.
+function sedges(scene,bed,rand){
+  const vertices=[],tints=[],indices=[]
+  const near=new T.Color(0x43532b),dry=new T.Color(0xa7914d)
+  const color=new T.Color()
+  for(let i=0;i<1550;i++){
+    const u=rand()*7-3.5,v=rand()*6.9-1.5
+    const [x,z]=point(u,v)
     const y=bed(x,z)
-    if(y<.012||y>.63||Math.hypot(x-158.03,z+116.445)<.33)continue
-    const w=.07+rand()*.17,h=w*(y<.075?1.38:.74)
-    part('shrub','planting',y<.09?0x848343:i%2?0x586835:0x3f5e2b,x,y+.42*h,z,w,h,w,a)
+    if(y<-.018||y>.91||Math.hypot(x-158.03,z+116.445)<.37)continue
+    const patch=Math.sin(6*u+2*v)+Math.cos(9*v-3*u)+.5*Math.sin(19*u-4*v)
+    if(patch<-.55+y*1.3)continue
+    const moisture=1-T.MathUtils.smoothstep(y,0,.36)
+    const size=(.035+.046*moisture)*(.7+rand()*.92)
+    const phase=rand()*Math.PI*2
+    for(let j=0;j<12;j++){
+      const a=phase+j*2.4,c=Math.cos(a),s=Math.sin(a)
+      const X=x+c*rand()*.05,Z=z+s*rand()*.05,Y=bed(X,Z)
+      if(Y<-.026||Math.abs(Y-y)>.066)continue
+      const h=size*(.48+.68*rand()),w=.004+.004*rand(),lean=h*(.32+rand()*.73)
+      const base=vertices.length/3
+      color.copy(near).lerp(dry,.08+.48*rand()+.22*(1-moisture))
+      function vertex(side,t,dy,light){
+        vertices.push(X+c*lean*t-s*w*side,Y+dy,Z+s*lean*t+c*w*side)
+        tints.push(color.r*light,color.g*light,color.b*light)
+      }
+      vertex(-1,0,-.012,.32);vertex(1,0,-.012,.32)
+      vertex(-.61,.32,.67*h,.91);vertex(.61,.32,.67*h,.91)
+      vertex(0,1,h,1.58)
+      indices.push(base,base+1,base+2,base+2,base+1,base+3,base+2,base+3,base+4)
+    }
   }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(tints,3))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  const grass=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+  grass.name='Cedar sedges'
+  grass.receiveShadow=true
+  scene.add(grass)
 }

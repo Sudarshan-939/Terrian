@@ -12,12 +12,12 @@ await page.route('**/src/main.js',async r=>{const a=await r.fetch();await r.fulf
 await page.goto((process.env.TERRIAN_PREVIEW_URL||'http://127.0.0.1:8027/?local'),{timeout:300000})
 await page.waitForFunction(()=>window.complete,null,{timeout:300000})
 const data=await page.evaluate(async()=>{
- const {groundAt,wAt,roads,fields,districtsW,islands}=await import('/src/terrain.js')
+ const {basinStats,groundAt,wAt,roads,fields,districtsW,islands}=await import('/src/terrain.js')
  const {lots,themes}=await import('/src/fillers.js')
  const {trackAt}=await import('/src/transit.js')
  const grid=[]
  for(let z=-130;z<=130;z++)for(let x=-230;x<=230;x++)grid.push([+groundAt(x,z).toFixed(3),+wAt(x,z).toFixed(3),+!!trackAt(x,z,1)])
- return {grid,roads:roads.map(r=>[r.w,Array.from(r.x,(x,i)=>[x,r.z[i]])]),lots:lots.map(l=>[l.x,l.z,l.R,l.id]),fields,districts:districtsW.map((d,i)=>[themes[i][0],d.p]),islands}
+ return {basinStats,grid,roads:roads.map(r=>[r.w,Array.from(r.x,(x,i)=>[x,r.z[i]])]),lots:lots.map(l=>[l.x,l.z,l.R,l.id]),fields,districts:districtsW.map((d,i)=>[themes[i][0],d.p]),islands}
 })
-await writeFile(process.argv[2]||'map.json',JSON.stringify(data))
+console.log(data.basinStats);assert.deepEqual(errors,[]);await writeFile(process.argv[2]||'map.json',JSON.stringify(data))
 }finally{await browser.close()}

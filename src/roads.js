@@ -1,3 +1,4 @@
+import {joinRoadGroups} from "./world/roadLinks.js";
 import {hero,developer} from './locomotion.js'
 import {promenade} from './world/promenade.js'
 import {joinWalks,walkHeight} from "./sidewalk.js"
@@ -358,6 +359,7 @@ export function routes(clear) {
           giveWay(r, h.sa, o, h.sb);
       }
   }
+  joinRoadGroups(roads,allRoads);
   buildUtilityPoles();
   traffic = trafficSystem(roads, cars, walkers);
   stats.vehicles = cars.filter((a) => !a.inactive).length;

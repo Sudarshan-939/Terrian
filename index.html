@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <title>Hawkins • City Atlas</title>
     <link rel="icon" href="data:," />
     <script type="importmap">
@@ -352,7 +352,31 @@
       }
       @media (max-width: 400px) { #info {display:none} }
       @media (min-width:891px) {footer {max-width:calc(100vw - 300px);font-size:12px}}
-    </style>
+
+      #touchControls{display:none}
+      .touch-game #touchControls{display:block;position:fixed;inset:0;z-index:3;pointer-events:none;user-select:none;-webkit-user-select:none}
+      .touch-game #touchStick,.touch-game #touchActions button{pointer-events:auto;touch-action:none;-webkit-tap-highlight-color:transparent}
+      .touch-game #touchStick{position:absolute;left:max(15px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));width:clamp(108px,26vw,138px);aspect-ratio:1;border:2px solid #b9f5e0a0;border-radius:50%;background:#0619279c;display:grid;place-items:center}
+      #touchStick i{width:42%;aspect-ratio:1;border-radius:50%;background:#76f7dfbc;border:2px solid #e3fffa;box-shadow:0 4px 10px #0008;pointer-events:none}
+      #touchStick span{position:absolute;top:8px;font:700 10px system-ui;letter-spacing:1px;color:#fff;pointer-events:none}
+      .touch-game #touchActions{position:absolute;right:max(12px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,minmax(58px,76px));gap:8px;pointer-events:none}
+      .touch-game #touchActions button{min-height:46px;padding:9px 6px;border:1px solid #a6e6dfbb;border-radius:15px;background:#0a2439d9;color:#efffff;font:700 12px system-ui}
+      .touch-game #touchActions button.held,.touch-game #touchActions button:active{background:#76f7df;color:#062228}
+      .touch-game #touchHint{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);max-width:58vw;font-size:10px;text-align:center;color:#fff;text-shadow:0 1px 3px #000}
+      .touch-game canvas:not(#map){touch-action:none}
+      .touch-game footer{display:none!important}
+      .touch-game #atlas:not(.big){left:auto;right:12px;top:140px;bottom:auto;width:96px;height:96px;transform:none;z-index:2}
+      .touch-game #atlas:not(.big) #map{width:96px;height:96px}
+      .touch-game #atlas:not(.big)::after{left:38px}
+      .touch-game #atlas:not(.big) div{left:auto;right:0;bottom:-31px}
+      .touch-game #atlas:not(.big) button{height:28px;padding:4px 8px}
+      .touch-game #atlas.big{z-index:6;bottom:8px;}
+      .touch-game nav{z-index:4;top:62px;max-width:96vw;overflow-x:auto}
+      .touch-game nav button{min-height:40px;font-size:11px;padding:7px 6px}
+      .touch-game #places{z-index:6;top:112px}
+      .touch-game #info{display:none}
+      @media(max-height:430px){.touch-game #atlas:not(.big){top:99px;right:8px;width:64px;height:64px}.touch-game #atlas:not(.big) #map{width:64px;height:64px}.touch-game #atlas:not(.big)::after{left:22px}.touch-game nav{top:6px;right:5px;left:auto;transform:none;max-width:67vw}.touch-game #touchActions{grid-template-columns:repeat(3,minmax(48px,64px))}.touch-game #touchActions button{min-height:42px}.touch-game #touchStick{width:108px}.touch-game #touchHint{font-size:9px}}
+</style>
   </head>
   <body>
     <header class="panel">

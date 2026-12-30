@@ -1,7 +1,16 @@
+import {touchEnabled} from './touchControls.js'
 import {light} from './environment.js'
 import {sculpt} from "./valley.js"
 import {scans,climate} from './photo.js';
 import { waterMaterial, wetSurface } from "./water.js";
+import {shelfDepth,clearTriangle} from "./coast.js";
+import {fitApproaches} from "./world/approaches.js";
+export let approachReport;
+import {sampleRoadDeck} from "./world/roadDeck.js";
+import { shelf, reedBed } from "./backwater.js";
+export let marshStats;
+import { watershed } from "./watershed.js";
+export let basinStats;
 import { groundFinish } from "./surfaces.js";
 import { stream, gridTiles, surfaceTile } from "./visibility.js";
 import { scale } from "./config.js";
@@ -66,8 +75,8 @@ const RIVERS = [
   },
   { w: 1.5, p: P(`505,62 489,82 481,102 489,125 479,150 473,175 473,192`) },
   { w: 2.0, p: P(`668,76 694,98 718,104 740,110 751,128 752,150 768,162 796,170`) },
-  { w: 1.0, p: P(`-20,478 40,442 72,420 92,385 62,345 70,310 88,280`) },
-  { w: 0.9, p: P(`80,262 70,232 40,205 -20,190`) },
+  { w: 1.0, p: P(`88,280 70,310 62,345 92,385 72,420 40,442 -20,478`) },
+  { w: 0.9, p: P(`80,262 70,232 40,205 -12,192`) },
 ];
 const LAKES = [
   P(`515,20 529,30 520,52 502,77 484,72 486,57 506,42`),
@@ -415,7 +424,7 @@ function buildHeights() {
         }
       water[k] = wd;
       if (wd < -5) {
-        height[k] = -3.5;
+        height[k] = -shelfDepth(-wd);
         continue;
       }
 
@@ -497,8 +506,15 @@ function buildHeights() {
 }
 
 /* ================= SCENE ================= */
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.35));
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: !touchEnabled() }); }
+catch(error) {
+  const stage=document.querySelector('#stage');
+  if(stage)stage.textContent='This browser could not start WebGL. Open in Chrome with hardware acceleration enabled. Try a supported device.';
+  document.querySelector('#loading progress')?.remove();
+  throw error;
+}
+renderer.setPixelRatio(touchEnabled() ? Math.min(devicePixelRatio, 1)*.68 : Math.min(devicePixelRatio, 1.35));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -546,10 +562,44 @@ function excavate({ x, z, r, a, y }) {
       height[k] = Math.min(height[k], y - 0.003);
     }
 }
+// Parcel selection uses the original survey. Protect footprints and their
+// adjoining paths before changing the undeveloped parts of the divide.
+export function formDivide(lots){
+  const reserved=new Uint8Array(COUNT);
+  for(const {x,z,R,r} of [...lots,...zones]){
+    const radius=(R??r)+1.8;
+    if(x-radius> -118)continue;
+    const i=(x/MW+.5)*NX,j=(z/MH+.5)*NZ;
+    const u=radius*NX/MW,v=radius*NZ/MH;
+    for(let row=Math.max(0,Math.floor(j-v));row<=Math.min(NZ,j+v);row++){
+      const start=row*(NX+1);
+      reserved.fill(1,start+Math.max(0,Math.floor(i-u)),start+Math.min(NX,Math.ceil(i+u))+1);
+    }
+  }
+  basinStats=watershed({
+    height,water,colors,nx:NX,nz:NZ,width:MW,depth:MH,noise:simplex,
+    protectedAt:(x,z,k)=>reserved[k]||allRoads.near(x,z,1.7)||railAt(x,z,3)||
+      fields.some(f=>polyDist(x,z,f.poly)>-4)||
+      districtsW.some(d=>polyDist(x,z,d.p)>-2)
+  });
+}
+
 export function landscape(lots) {
   const verge = new Batch(),
     footings = new Batch();
   cuts.forEach(excavate);
+  // The deck mesh is fixed at this point. Keep its supporting terrain
+  // beneath the road without changing a single road, lot or ramp elevation.
+  for(const r of roads)for(let i=0;i<r.n-1;i++){
+    const x=(r.x[i]+r.x[i+1])*.5,z=(r.z[i]+r.z[i+1])*.5
+    const y=groundAt(x,z)
+    if(y<Math.min(r.y[i],r.y[i+1])+.015)continue
+    const deck=sampleRoadDeck(r,i,x,z)
+    if(!deck)continue
+    const overlap=y-deck.y
+    if(overlap>.003&&overlap<.04&&!railAt(x,z,.39))
+      clearTriangle(height,NX,NZ,MW,MH,x,z,overlap+.002)
+  }
   for (const p of lots) {
     if (p.baseY === undefined) continue;
     const { x, z, r, y, a } = p;
@@ -646,6 +696,13 @@ export function addTerrain() {
       colors[i * 3 + 2] = 0.063;
     }
   }
+  // Keep the engineered bed fixed beneath bridges, but allow reeds in
+  // daylight below a high deck. Reserve a clear collar around every pier.
+  const localPiers=pillars.filter(([x,,z])=>x>125&&x<170&&z> -94&&z< -65);
+  const occupiedBank=(x,z)=>railAt(x,z,2.25)||
+    allRoads.near(x,z,.5,(r,i)=>Math.min(r.y[i],r.y[i+1])<.98)||
+    localPiers.some(([u,,v,r])=>(x-u)**2+(z-v)**2<(r+.23)**2);
+  Object.assign(marshStats,reedBed({scene,groundAt,noise:simplex,protectedAt:occupiedBank,dark:uniforms.dark}));
   const g = new THREE.PlaneGeometry(MW, MH, NX, NZ).rotateX(-Math.PI / 2);
   for (let k = 0; k < COUNT; k++) g.attributes.position.setY(k, height[k]);
   g.setAttribute("color", new THREE.BufferAttribute(colors, 3));
@@ -673,7 +730,7 @@ export function addTerrain() {
   map.repeat.set(MW / 3, MH / 3);
   map.anisotropy = 4;
   terrainMap=map
-  gridTiles(scene, g, wetSurface(groundFinish(map)), NX, NZ);
+  gridTiles(scene, g, wetSurface(groundFinish(map,true)), NX, NZ);
 }
 
 /* ================= WATER ================= */
@@ -1510,6 +1567,7 @@ function addRoads(prepareRail) {
     solve(r, solved);
     solved.add(r);
     list.push(r);
+    if(r===ground.at(-1))approachReport=fitApproaches(ground,solved);
   }
   allRoads = solved;
   // Fort Calder / Jade Bus Garage stack: avoid sub-vehicle gaps between ramps.
@@ -1949,6 +2007,8 @@ function formRailbed() {
       forest[k] = 0;
     }
 }
+const protectedBank=(x,z)=>allRoads.near(x,z,1.55)||railAt(x,z,2.25);
+
 export function buildTerrain(prepareRail, trackAt, nearStation) {
   buildHeights();
   railAt = trackAt;
@@ -1957,9 +2017,18 @@ export function buildTerrain(prepareRail, trackAt, nearStation) {
   addTurns();
   sculpt(height,water,waterZones,colors,forest,dune,NX,NZ,MW,MH);
 
+  // Resolve the wet bank before the GPU depth/flow atlas is packed.
+  marshStats=shelf({
+    height,water,colors,nx:NX,nz:NZ,width:MW,depth:MH,
+    noise:simplex,protectedAt:protectedBank
+  });
   addWater();
   addAirports();
   renderer.shadowMap.needsUpdate = true;
+}
+// Use the same basin boundary as the wave damping and pier layout.
+export function harbourWeight(x,z) {
+  return smooth(-8,0,polyDist(x,z,harbourW))
 }
 export function street(x, z) {
   let y = Math.max(0, groundAt(x, z));

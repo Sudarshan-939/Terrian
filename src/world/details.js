@@ -1,3 +1,4 @@
+import {capacity,signGrid} from './signGrid.js'
 import {site} from "../valley.js"
 import { rememberTree } from "./trees.js";
 import * as T from "three";
@@ -101,16 +102,18 @@ export function lotSign(p, label, u, v, t, w, h, bg, ink) {
 }
 // Batch unique lettering into 2048px atlases shared by shops, direction signs and advertising.
 export function finishSigns() {
-  for (let offset = 0; offset < signs.length; offset += 512) {
+  for (let offset = 0; offset < signs.length; offset += capacity) {
     const cv = document.createElement("canvas");
-    cv.width = cv.height = 2048;
+    const sheet=signGrid(Math.min(capacity,signs.length-offset))
+    cv.width=sheet.width
+    cv.height=sheet.height
     const ctx = cv.getContext("2d"),
       verts = [],
       uv = [],
       index = [];
-    signs.slice(offset, offset + 512).forEach(({ title, x, y, z, w, h, a, bg, ink }, i) => {
-      const u = (i % 8) * 256,
-        v = (i >> 3) * 64;
+    ctx.scale(1,sheet.scale)
+    signs.slice(offset, offset + capacity).forEach(({ title, x, y, z, w, h, a, bg, ink }, i) => {
+      const cell=sheet.cell(i), {u,v}=cell
       ctx.fillStyle = bg;
       ctx.fillRect(u, v, 256, 64);
       ctx.fillStyle = ink;
@@ -125,7 +128,7 @@ export function finishSigns() {
         [0, 1],
       ]) {
         verts.push(x + (l - 0.5) * w * Math.cos(a), y + (j - 0.5) * h, z - (l - 0.5) * w * Math.sin(a));
-        uv.push((u + 2 + 252 * l) / 2048, 1 - (v + 62 - 60 * j) / 2048);
+        uv.push(...cell.uv(l,j));
       }
       const k = i * 4;
       index.push(k, k + 1, k + 2, k, k + 2, k + 3);
